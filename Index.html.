@@ -1,0 +1,1365 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Última Vigília</title>
+<meta name="claude:search" content="Última Vigília é um jogo 3D de sobrevivência em primeira pessoa com blocos, no estilo Minecraft, contra zumbis. O jogador explora, coleta, constrói abrigos, fabrica itens e atira. Funciona no computador e no celular.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jacquard+12&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+:root{--ink:#0b0b12;--panel:rgba(16,14,22,.8);--paper:#e4ddcf;--amber:#d9a441;--red:#b63b36;--green:#6f9a68;--stone:#4a4853;color-scheme:dark}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--ink);color:var(--paper);font:500 14px 'Pixelify Sans',ui-monospace,monospace;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;display:block}
+[hidden]{display:none!important}
+.fx{position:fixed;pointer-events:none}
+button{font:inherit;color:var(--paper);background:var(--panel);border:2px solid #ffffff44;border-radius:4px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--amber)}
+button:disabled{opacity:.4}
+#stats{left:max(12px,env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));background:var(--panel);padding:8px;width:150px}
+.bar{height:9px;background:#0008;margin:3px 0 6px}.bar i{display:block;height:100%}
+#clock{left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--panel);padding:5px 10px;white-space:nowrap}
+#top{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:6px}
+#top button{padding:5px 8px}
+#cross{left:50%;top:50%;width:14px;height:14px;margin:-7px;background:linear-gradient(var(--paper),var(--paper)) center/2px 100% no-repeat,linear-gradient(var(--paper),var(--paper)) center/100% 2px no-repeat}
+#marker{left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;text-shadow:2px 2px #000}
+#msg{left:50%;top:24%;transform:translateX(-50%);width:80vw;text-align:center;font-size:17px;color:var(--amber);text-shadow:2px 2px #000}
+#ammo{right:max(12px,env(safe-area-inset-right,0px));top:calc(52px + env(safe-area-inset-top,0px));font-size:19px;text-shadow:2px 2px #000;text-align:right}
+#hot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));display:flex;gap:3px;z-index:2}
+#hot button{width:52px;height:46px;padding:1px;font-size:10px;overflow:hidden}
+#hot button.on{border-color:var(--amber);background:#5a4318dd}
+#hurt{inset:0;box-shadow:inset 0 0 90px 30px var(--red);opacity:0}
+.screen{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;background:#0b1019cc;overflow:auto;z-index:5;padding:16px;touch-action:pan-y}
+.card{max-width:520px;width:100%;text-align:center}
+.card h1{font:400 52px 'Jacquard 12','Pixelify Sans',serif;margin:0 0 4px;color:var(--amber);text-shadow:4px 4px #000}
+.card p{line-height:1.5}
+.card button{margin:4px;font-size:16px}
+/* botões de pedra, como nos menus clássicos de blocos */
+.stone{display:block;width:min(340px,100%);margin:8px auto!important;padding:10px;background:var(--stone);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px #ffffff40,inset -2px -3px #00000080;text-shadow:2px 2px #000;font-size:18px!important}
+.stone:hover{background:#5d5272;color:#ffe6a8}
+#menu,#quit{background:radial-gradient(ellipse at center,#0000 50%,#05050a99 100%)}
+#menu h1{font-size:clamp(44px,8vw,72px);line-height:.95;margin-bottom:14px}
+#menu .stone{width:min(280px,100%)}
+#menu small{display:block;margin-top:10px;opacity:.75;text-shadow:1px 1px #000}
+.opt{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;margin:12px auto;max-width:340px}
+.opt input,.opt select{grid-column:1/-1;width:100%;accent-color:var(--amber);font:inherit;background:var(--stone);color:var(--paper)}
+body.inmenu #stats,body.inmenu #clock,body.inmenu #top,body.inmenu #ammo,body.inmenu #cross,body.inmenu #hot,body.inmenu .touch,body.inmenu #msg,body.inmenu #marker{display:none!important}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ink);z-index:9;font-size:18px}
+@media (max-height:480px){#menu h1{font-size:50px;margin:0}.stone{margin:4px auto!important;padding:6px;font-size:16px!important}#menu small{display:none}}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;text-align:left}
+#list button{margin:0;font-size:13px;text-align:left}
+.touch{display:none}
+body.mobile .touch{display:block}
+#stick{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;background:#121a2466;border:2px solid #ffffff44}
+#knob{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#ffffff99}
+#pad{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:calc(60px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,56px);gap:6px}
+#pad button{width:56px;height:52px;border-radius:50%;padding:0;font-size:11px;touch-action:none}
+#pad button.on{background:var(--amber);color:var(--ink)}
+body.mobile #pad{display:grid}
+body.mobile #hot button{width:min(46px,9.6vw)}
+@media (max-width:600px){#stats{width:110px}#clock{top:calc(100px + env(safe-area-inset-top,0px))}}
+</style>
+<div class="fx" id="hurt"></div>
+<div class="fx" id="stats">Vida <span id="hpn"></span><div class="bar"><i id="hp" style="background:var(--red)"></i></div>Fome <span id="fdn"></span><div class="bar"><i id="fd" style="background:var(--amber)"></i></div>Fôlego<div class="bar"><i id="stm" style="background:var(--green)"></i></div></div>
+<div class="fx" id="clock"></div>
+<div id="top"><button id="binv">Mochila (E)</button><button id="bpause">Pausa</button></div>
+<div class="fx" id="ammo"></div>
+<div class="fx" id="cross"></div><div class="fx" id="marker"></div><div class="fx" id="msg"></div>
+<div id="hot"></div>
+<div class="touch" id="stick"><div id="knob"></div></div>
+<div class="touch" id="pad">
+<button id="tlight">Lanterna</button><button id="treload">Recarregar</button><button id="taim">Mirar</button>
+<button id="trun">Correr</button><button id="tuse">Usar / Pôr</button><button id="tjump">Pular</button>
+<span></span><button id="tdown">Descer</button><button id="tfire">ATIRAR</button>
+</div>
+<div id="loading">Despertando o mundo amaldiçoado…</div>
+<div class="screen" id="menu" hidden><div class="card">
+<h1>Última Vigília</h1>
+<button class="stone" id="play">JOGAR</button>
+<button class="stone" id="new">NOVO MUNDO</button>
+<button class="stone" id="options">OPÇÕES</button>
+<button class="stone" id="exit">SAIR</button>
+<small>A noite não perdoa. Mantenha a tocha acesa.</small>
+</div></div>
+<div class="screen" id="pause" hidden><div class="card"><h1>Pausa</h1>
+<button class="stone" id="resume">CONTINUAR</button><button class="stone" id="options2">OPÇÕES</button><button class="stone" id="tomenu">SALVAR E IR AO MENU</button></div></div>
+<div class="screen" id="opts" hidden><div class="card"><h1>Opções</h1>
+<label class="opt">Gráficos<select data-opt="quality"><option value="baixa">Baixo (sem sombras)</option><option value="media">Médio</option><option value="alta">Alto</option></select></label>
+<label class="opt">Distância de renderização<span data-out="distance"></span><input type="range" data-opt="distance" min="3" max="12" step="1"></label>
+<label class="opt">Volume<span data-out="volume"></span><input type="range" data-opt="volume" min="0" max="100" step="5"></label>
+<label class="opt">Sensibilidade<span data-out="sens"></span><input type="range" data-opt="sens" min="30" max="250" step="10"></label>
+<label class="opt">Campo de visão<span data-out="fov"></span><input type="range" data-opt="fov" min="60" max="100" step="5"></label>
+<p><b>PC:</b> WASD anda · Shift corre · Espaço pula · Mouse olha · Clique atira/quebra · Botão direito mira/coloca · R recarrega · F lanterna · E mochila · Q abrigo · M som · 1–9 itens</p>
+<p><b>Celular:</b> círculo anda · arraste a tela para olhar · botões à direita.</p>
+<button class="stone" id="back">VOLTAR</button></div></div>
+<div class="screen" id="quit" hidden><div class="card"><h1>Até a próxima vigília</h1><p>Seu progresso está salvo. Você já pode fechar esta aba.</p><button class="stone" id="return">VOLTAR AO MENU</button></div></div>
+<div class="screen" id="inv" hidden><div class="card"><h2>Mochila e fabricação</h2><p id="items"></p><div id="list"></div><p><button id="close">Voltar ao jogo</button></p></div></div>
+<div class="screen" id="dead" hidden><div class="card"><h1>Você caiu</h1><p id="score"></p><button id="respawn">Voltar ao acampamento</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Opções do jogador, salvas no navegador.
+const Settings = (() => {
+  const KEY = 'vigilia-opcoes';
+  const touch = matchMedia('(pointer:coarse)').matches;
+  const DEFAULTS = { quality: touch ? 'media' : 'alta', distance: touch ? 5 : 8, volume: 70, sens: 100, fov: 75 };
+  let data = Object.assign({}, DEFAULTS);
+  try { Object.assign(data, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const listeners = [];
+  return {
+    data,
+    set(k, v) { data[k] = v; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} listeners.forEach(f => f(k)); },
+    onChange(f) { listeners.push(f); },
+    bind() {
+      for (const el of document.querySelectorAll('[data-opt]')) {
+        const k = el.dataset.opt, out = document.querySelector(`[data-out="${k}"]`);
+        const show = () => { if (out) out.textContent = k === 'distance' ? data[k] * 16 + ' blocos' : k === 'fov' ? data[k] + '°' : data[k] + '%'; };
+        el.value = data[k]; show();
+        el.addEventListener('input', () => { this.set(k, el.type === 'range' ? +el.value : el.value); show(); });
+      }
+    }
+  };
+})();
+
+</script>
+<script>
+// Todos os sons são sintetizados com WebAudio (sem arquivos externos).
+const Sfx = (() => {
+  let ac, out, noise, wind, amb = 0, muted = false, vol = .7, howl = 12;
+  function init() {
+    if (ac) { ac.resume(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    ac = new A(); out = ac.createGain(); out.gain.value = muted ? 0 : vol; out.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); wind = ac.createGain();
+    s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 400; wind.gain.value = .03;
+    s.connect(f).connect(wind).connect(out); s.start();
+  }
+  function dest(vol, pan) {
+    const g = ac.createGain(); g.gain.value = vol;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan || 0; g.connect(p).connect(out); } else g.connect(out);
+    return g;
+  }
+  function burst(dur, freq, vol, type = 'lowpass', delay = 0, pan = 0) {
+    if (!ac) return; const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noise; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f).connect(g).connect(dest(1, pan)); s.start(t, Math.random() * .5); s.stop(t + dur);
+  }
+  function tone(f0, f1, dur, vol, type = 'square', delay = 0, pan = 0) {
+    if (!ac || vol < .002) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.03, dur / 4)); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(dest(1, pan)); o.start(t); o.stop(t + dur);
+  }
+  return {
+    init,
+    toggle() { muted = !muted; if (out) out.gain.value = muted ? 0 : vol; return muted; },
+    volume(v) { vol = v; if (out && !muted) out.gain.value = v; },
+    shot(k) { burst(k === 'shotgun' ? .45 : .2, k === 'rifle' ? 2600 : 1500, .8); tone(k === 'shotgun' ? 110 : 190, 40, .14, .5); },
+    empty() { tone(900, 700, .04, .15); },
+    reload() { [0, .35, .8].forEach((d, i) => burst(.07, 1800 + i * 500, .35, 'bandpass', d)); },
+    step() { burst(.07, 500, .12); },
+    dig() { burst(.1, 900, .3); },
+    place() { tone(180, 90, .09, .3, 'triangle'); },
+    pick() { tone(500, 900, .1, .12, 'square'); },
+    hurt() { tone(220, 80, .25, .4, 'sawtooth'); },
+    hit(head) { burst(.08, head ? 3000 : 900, .4, 'bandpass'); if (head) tone(1400, 700, .12, .2); },
+    zombie(vol, pan) { const f = 70 + Math.random() * 50; tone(f, f * .6, .8, .35 * vol, 'sawtooth', 0, pan); tone(f * 1.5, f, .6, .15 * vol, 'sawtooth', .1, pan); },
+    ambient(dt, night, cave) {
+      if (!ac) return; wind.gain.value = cave ? .06 : night ? .045 : .025;
+      howl -= dt; if (night && !cave && howl <= 0) { howl = 18 + Math.random() * 25; tone(300, 470, 1.4, .05, 'sine'); tone(470, 260, 2, .05, 'sine', 1.3); }
+      amb -= dt; if (amb > 0) return;
+      if (cave) { tone(1200, 500, .12, .1, 'sine'); amb = 1 + Math.random() * 3; }
+      else if (night) { for (let i = 0; i < 4; i++) tone(4200, 4000, .04, .04, 'sine', i * .07); amb = .8 + Math.random(); }
+      else { const f = 2000 + Math.random() * 1500; tone(f, f * 1.4, .12, .06, 'sine'); tone(f * 1.2, f, .15, .05, 'sine', .18); amb = 2 + Math.random() * 4; }
+    }
+  };
+})();
+
+</script>
+<script>
+// Mundo voxel: geração, iluminação (céu + tochas), malhas por chunk e raycast.
+const W = 256, H = 48, CH = 16, SEA = 14, NC = W / CH;
+const MENU_SPOT = { x: 128, z: 72 };
+const B = { AIR:0, GRASS:1, DIRT:2, STONE:3, SAND:4, WATER:5, LOG:6, LEAVES:7, PLANKS:8, COBBLE:9, BRICK:10, GLASS:11, SNOW:12, COAL:13, IRON:14, TORCH:15, CRATE:16, MOSS:17, BEDROCK:18, ROOF:19, DEADWOOD:20, TUFT:21, SHROOM:22, WEB:23, GRAVE:24 };
+// blocos decorativos: não colidem, deixam a luz passar e são desenhados em cruz
+const CROSS = [B.TUFT, B.SHROOM, B.WEB];
+const passable = b => b === 0 || b === B.TORCH || b === B.TUFT || b === B.SHROOM || b === B.WEB;
+// [topo, lado, fundo] no atlas de texturas; hard = segundos para quebrar
+const DEF = [];
+function def(id, name, tiles, hard) { DEF[id] = { name, tiles, hard }; }
+def(1,'Grama',[0,1,2],.5); def(2,'Terra',[2,2,2],.5); def(3,'Pedra',[3,3,3],1.3); def(4,'Areia',[4,4,4],.4);
+def(5,'Água',[5,5,5],1e9); def(6,'Tronco',[7,6,7],1); def(7,'Folhas',[8,8,8],.25); def(8,'Tábuas',[9,9,9],.8);
+def(9,'Pedregulho',[10,10,10],1.4); def(10,'Tijolo',[11,11,11],1.5); def(11,'Vidro',[12,12,12],.3); def(12,'Neve',[13,14,2],.4);
+def(13,'Carvão',[15,15,15],1.5); def(14,'Ferro',[16,16,16],1.8); def(15,'Tocha',[17,17,17],.1); def(16,'Caixote',[19,18,19],.9);
+def(17,'Pedra musgosa',[20,20,20],1.4); def(18,'Rocha-base',[21,21,21],1e9); def(19,'Telhado',[22,22,22],.8);
+def(20,'Madeira morta',[24,23,24],.9); def(21,'Capim seco',[25,25,25],.05); def(22,'Cogumelo pálido',[26,26,26],.05); def(23,'Teia',[27,27,27],.2); def(24,'Lápide',[28,28,28],1.6);
+
+function makeAtlas() {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const g = cv.getContext('2d');
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  function tile(i, fn) { const ox = (i % 8) * 16, oy = (i / 8 | 0) * 16; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = fn(x, y, rnd()); if (c) { g.fillStyle = `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`; g.fillRect(ox + x, oy + y, 1, 1); } } }
+  const n = (c, v, r) => c.map(k => k + (r - .5) * v);
+  const grass = [66,86,62], dirt = [78,58,50], stone = [88,88,100], wood = [112,82,58];
+  tile(0, (x,y,r) => n(grass, 38, r));
+  tile(1, (x,y,r) => y < 3 + ((x * 7) % 3) ? n(grass, 38, r) : n(dirt, 30, r));
+  tile(2, (x,y,r) => n(dirt, 34, r));
+  tile(3, (x,y,r) => n(stone, (y % 5 === 0 ? 10 : 24), r - (y % 5 === 0 ? .7 : 0)));
+  tile(4, (x,y,r) => n([142,128,104], 26, r));
+  tile(5, (x,y,r) => n((x + y * 3) % 11 < 2 ? [62,86,104] : [24,40,58], 14, r));
+  tile(6, (x,y,r) => n(x % 4 === 0 ? [62,44,34] : [96,68,48], 20, r));
+  tile(7, (x,y,r) => { const d = Math.max(Math.abs(x-7.5), Math.abs(y-7.5)) | 0; return n(d % 2 ? [120,88,54] : [172,132,82], 14, r); });
+  tile(8, (x,y,r) => r < .14 ? null : n([34,62,46], 46, r));
+  tile(9, (x,y,r) => n(y % 4 === 3 || (x + (y / 4 | 0) * 5) % 16 === 0 ? [100,70,44] : wood, 18, r));
+  const cob = (x,y,r) => { const cx = (x + ((y / 5 | 0) % 2) * 3) % 6, cy = y % 5; return n(cx === 0 || cy === 0 ? [70,72,80] : [128,130,138], 26, r); };
+  tile(10, cob);
+  tile(11, (x,y,r) => y % 4 === 3 || (x + (y / 4 | 0) % 2 * 4) % 8 === 0 ? n([134,124,118], 10, r) : n([108,56,52], 24, r));
+  tile(12, (x,y) => x === 0 || y === 0 || x === 15 || y === 15 ? [205,232,240] : (x - y === 3 || x - y === 4) && x < 11 ? [225,245,250] : null);
+  tile(13, (x,y,r) => n([176,186,204], 12, r));
+  tile(14, (x,y,r) => y < 4 + (x % 3) ? n([176,186,204], 12, r) : n(dirt, 30, r));
+  const ore = c => (x,y,r) => ((x*5 + y*3) % 13 < 3 && (x + y * 7) % 5 < 3) ? n(c, 20, r) : n(stone, 24, r);
+  tile(15, ore([30,30,34])); tile(16, ore([218,162,122]));
+  tile(17, (x,y,r) => y < 5 ? n([255,200,70], 60, r) : n([120,84,50], 20, r));
+  tile(18, (x,y,r) => x < 2 || x > 13 || y < 2 || y > 13 || Math.abs(x - y) < 2 ? n([108,72,40], 14, r) : n(wood, 18, r));
+  tile(19, (x,y,r) => x < 2 || x > 13 || y < 2 || y > 13 ? n([108,72,40], 14, r) : n(wood, 18, r));
+  tile(20, (x,y,r) => (Math.sin(x * .9) + Math.cos(y * .7 + x * .3) > .7) ? n([52,78,54], 30, r) : cob(x,y,r));
+  tile(21, (x,y,r) => n([50,50,56], 60, r));
+  tile(22, (x,y,r) => n(y % 4 === 0 ? [30,24,34] : [58,42,56], 16, r));
+  tile(23, (x,y,r) => n(x % 5 === 0 || (x * 3 + y) % 17 === 0 ? [38,32,34] : [82,72,68], 16, r));
+  tile(24, (x,y,r) => { const d = Math.max(Math.abs(x-7.5), Math.abs(y-7.5)) | 0; return n(d % 2 ? [52,44,44] : [90,80,74], 14, r); });
+  tile(25, (x,y,r) => y > 4 + ((x * 7) % 9) && (x * 5) % 3 !== 1 ? n([122,110,72], 34, r) : null);
+  tile(26, (x,y,r) => { if (y >= 6 && y <= 8 && x >= 4 && x <= 11 && !(y === 6 && (x < 6 || x > 9))) return n([120,220,200], 30, r); if (y > 8 && x >= 7 && x <= 8) return n([180,190,170], 10, r); return null; });
+  tile(27, (x,y) => x === y || x === 15 - y || x === 8 || y === 7 || Math.max(Math.abs(x-7.5), Math.abs(y-7.5)) === 4.5 ? [170,172,180] : null);
+  tile(28, (x,y,r) => n((x === 7 || x === 8) && y > 2 && y < 12 || (y === 5 && x > 4 && x < 11) ? [42,42,50] : [104,106,116], 20, r));
+  return cv;
+}
+
+function RNG(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+class World {
+  constructor(scene, seed) {
+    this.scene = scene; this.seed = seed; this.data = new Uint8Array(W * H * W);
+    this.sky = new Uint8Array(W * H * W); this.blk = new Uint8Array(W * H * W);
+    this.meshes = new Map(); this.lod = new Map(); this.shadows = true; this.shadowCache = new Map(); this.dirty = new Set(); this.edits = {}; this.houses = []; this.torches = new Set(); this.loot = new Set();
+    this.generate();
+    const tex = new THREE.CanvasTexture(makeAtlas()); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+    this.uniforms = { map:{value:tex}, day:{value:1}, torchOn:{value:0}, fogColor:{value:new THREE.Color()}, fogNear:{value:30}, fogFar:{value:120}, time:{value:0}, camY:{value:20}, camMat:{value:new THREE.Matrix4()} };
+    const vs = `attribute vec3 light; attribute float shadow; uniform mat4 camMat; varying vec2 vUv; varying vec3 vL; varying vec3 vP; varying vec3 vW; varying float vS;
+      void main(){ vUv=uv; vL=light; vS=shadow; vW=(modelMatrix*vec4(position,1.)).xyz; vec4 p=modelViewMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*p; }`;
+    const fs = `uniform sampler2D map; uniform float day,torchOn,fogNear,fogFar,time; uniform vec3 fogColor; uniform float alpha; varying vec2 vUv; varying vec3 vL; varying vec3 vP; varying vec3 vW; varying float vS;
+      void main(){ vec4 t=texture2D(map,vUv); if(t.a<.5) discard; float d=length(vP);
+      vec3 sun=mix(vec3(.2,.27,.46),vec3(.86,.8,.78),day)*vL.x*vS;
+      float flick=.93+.05*sin(time*11.+vW.x*2.)+.03*sin(time*23.+vW.z*3.);
+      vec3 fire=vec3(1.35,.7,.3)*vL.y*flick;
+      float cone=smoothstep(.86,.97,-vP.z/max(d,.001))*torchOn*max(0.,1.-d/26.);
+      vec3 amb=mix(vec3(.045,.05,.085),vec3(.11,.1,.13),day)*(.3+.7*vL.x);
+      vec3 l=max(sun+amb,fire)+vec3(.95,.9,.78)*cone;
+      vec3 c=t.rgb*l*vL.z;
+      float mist=clamp((19.-vW.y)/7.,0.,1.)*smoothstep(5.,38.,d)*(.28+.14*sin(vW.x*.11+time*.35)*sin(vW.z*.09-time*.27));
+      c=mix(c,fogColor*1.35+vec3(.02,.022,.03),mist);
+      float f=smoothstep(fogNear,fogFar,d); c=mix(c,fogColor,f); gl_FragColor=vec4(c,alpha);}`;
+    const mk = (alpha, transparent) => new THREE.ShaderMaterial({ uniforms: Object.assign({ alpha:{value:alpha} }, this.uniforms), vertexShader:vs, fragmentShader:fs, transparent, depthWrite:!transparent, side: transparent ? THREE.DoubleSide : THREE.FrontSide });
+    this.mat = mk(1, false); this.waterMat = mk(.66, true);
+  }
+  idx(x, y, z) { return (y * W + z) * W + x; }
+  inside(x, y, z) { return x >= 0 && x < W && z >= 0 && z < W && y >= 0 && y < H; }
+  get(x, y, z) { if (y >= H) return 0; return this.inside(x, y, z) ? this.data[this.idx(x, y, z)] : B.BEDROCK; }
+  put(x, y, z, v) { if (this.inside(x, y, z)) this.data[this.idx(x, y, z)] = v; }
+  solid(x, y, z) { const b = this.get(x, y, z); return b !== B.WATER && !passable(b); }
+  surface(x, z) { for (let y = H - 1; y > 0; y--) if (this.solid(x, y, z)) return y; return 0; }
+
+  hash(x, y, z) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177) ^ this.seed; h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  noise(x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - xi), v = f(y - yi), w = f(z - zi);
+    const L = (a, b, t) => a + (b - a) * t, h = (i, j, k) => this.hash(xi + i, yi + j, zi + k);
+    return L(L(L(h(0,0,0), h(1,0,0), u), L(h(0,1,0), h(1,1,0), u), v), L(L(h(0,0,1), h(1,0,1), u), L(h(0,1,1), h(1,1,1), u), v), w);
+  }
+  generate() {
+    const R = RNG(this.seed), hm = this.hm = new Int16Array(W * W), C = W / 2;
+    for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
+      const base = this.noise(x / 40, 0, z / 40) * 8 + this.noise(x / 14, 3, z / 14) * 3 + 11;
+      const m = Math.max(0, this.noise(x / 55, 9, z / 55) - .5) * 2;
+      let h = base + m * m * 42 + m * this.noise(x / 9, 5, z / 9) * 6;
+      const river = Math.abs(this.noise(x / 60, 17, z / 60) - .5);
+      if (river < .045) h = Math.min(h, SEA - 3 + river * 90);
+      const dc = Math.hypot(x - C, z - C); if (dc < 18) h = h + (17 - h) * Math.min(1, (18 - dc) / 8);
+      h = Math.max(4, Math.min(H - 8, Math.round(h))); hm[z * W + x] = h;
+      for (let y = 0; y < H; y++) {
+        let b = 0;
+        if (y === 0) b = B.BEDROCK;
+        else if (y <= h) {
+          b = y < h - 3 ? B.STONE : B.DIRT;
+          if (y === h) b = h <= SEA + 1 ? B.SAND : h > 33 ? B.SNOW : h > 27 ? B.STONE : B.GRASS;
+          if (b === B.STONE) { const o = this.noise(x / 3, y / 3, z / 3); if (o > .77) b = B.COAL; else if (y < 24 && this.noise(x / 3 + 50, y / 3, z / 3) > .79) b = B.IRON; }
+          if (y < h - 4 && this.noise(x / 9, y / 6, z / 9) > .69) b = 0;
+        } else if (y <= SEA) b = B.WATER;
+        this.data[this.idx(x, y, z)] = b;
+      }
+    }
+    // túneis de caverna com entrada na superfície
+    for (let c = 0; c < 14; c++) {
+      let x = 20 + R() * (W - 40), z = 20 + R() * (W - 40); if (c === 0) { x = C + 24; z = C + 6; }
+      let y = hm[(z | 0) * W + (x | 0)] + 1, a = R() * 6.28;
+      for (let i = 0; i < 46; i++) {
+        for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) {
+          const px = (x + dx) | 0, py = (y + dy) | 0, pz = (z + dz) | 0;
+          if (py > 1 && dx*dx + dy*dy + dz*dz <= 5) { const b = this.get(px, py, pz); if (b !== B.WATER && b !== B.BEDROCK && !(py <= SEA && hm[pz * W + px] <= SEA + 1)) this.put(px, py, pz, 0); }
+        }
+        a += (R() - .5) * .9; x += Math.cos(a) * 1.4; z += Math.sin(a) * 1.4; y = Math.max(4, y - (i < 18 ? .6 : (R() - .5)));
+      }
+    }
+    // florestas densas com árvores antigas, pinheiros e árvores mortas
+    for (let i = 0; i < 6400; i++) {
+      const x = 4 + (R() * (W - 8) | 0), z = 4 + (R() * (W - 8) | 0), h = hm[z * W + x];
+      if (this.get(x, h, z) !== B.GRASS || this.get(x, h + 1, z) || this.noise(x / 30, 33, z / 30) < .4 || Math.hypot(x - C, z - C) < 9 || Math.hypot(x - MENU_SPOT.x, z - MENU_SPOT.z) < 9) continue;
+      const kind = R();
+      if (kind < .16) this.deadTree(x, h, z, R);
+      else if (kind < .46) this.pine(x, h, z, R);
+      else this.oak(x, h, z, R, kind > .95);
+    }
+    this.house(C + 9, C - 9, R, true);
+    for (let i = 0, made = 0; i < 900 && made < 18; i++) {
+      const x = 12 + (R() * (W - 24) | 0), z = 12 + (R() * (W - 24) | 0), h = hm[z * W + x];
+      if (h <= SEA + 1 || h > 24 || this.houses.some(p => Math.hypot(p.x - x, p.z - z) < 24) || Math.hypot(x - C, z - C) < 25 || Math.hypot(x - MENU_SPOT.x, z - MENU_SPOT.z) < 30) continue;
+      this.house(x, z, R); made++;
+    }
+    // cemitérios e torres em ruínas
+    for (let i = 0, made = 0; i < 600 && made < 16; i++) {
+      const x = 14 + (R() * (W - 28) | 0), z = 14 + (R() * (W - 28) | 0), h = hm[z * W + x];
+      if (h <= SEA + 1 || h > 26 || this.houses.some(p => Math.hypot(p.x - x, p.z - z) < 14) || Math.hypot(x - MENU_SPOT.x, z - MENU_SPOT.z) < 24) continue;
+      if (made % 2) this.tower(x, h, z, R); else this.graves(x, z, R); made++;
+    }
+    this.clearing(R);
+    // capim, cogumelos luminosos
+    for (let i = 0; i < 9000; i++) {
+      const x = R() * W | 0, z = R() * W | 0, h = hm[z * W + x];
+      if (this.get(x, h, z) === B.GRASS && !this.get(x, h + 1, z)) this.put(x, h + 1, z, R() < .035 ? B.SHROOM : B.TUFT);
+    }
+  }
+  leaf(x, y, z) { if (!this.get(x, y, z)) this.put(x, y, z, B.LEAVES); }
+  oak(x, h, z, R, ancient) {
+    const t = ancient ? 9 + (R() * 3 | 0) : 4 + (R() * 3 | 0), rad = ancient ? 4 : 2;
+    for (let dy = -2; dy <= 2; dy++) { const r = Math.max(1, rad - Math.max(0, dy)); for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (dx*dx + dz*dz <= r*r + 1 && R() > .14) this.leaf(x + dx, h + t + dy, z + dz); }
+    for (let dy = 1; dy <= t; dy++) { this.put(x, h + dy, z, B.LOG); if (ancient) { this.put(x + 1, h + dy, z, B.LOG); this.put(x, h + dy, z + 1, B.LOG); this.put(x + 1, h + dy, z + 1, B.LOG); } }
+    if (ancient) for (const [dx, dz] of [[-1,0],[2,1],[0,-1],[1,2]]) { this.put(x + dx, h + 1, z + dz, B.LOG); if (R() < .6) this.put(x + dx, h + t - 3, z + dz, B.WEB); }
+  }
+  pine(x, h, z, R) {
+    const t = 7 + (R() * 4 | 0);
+    for (let dy = 3; dy <= t + 1; dy++) { const r = dy > t - 1 ? (dy > t ? 0 : 1) : 1 + ((t - dy) % 3 === 0 ? 0 : 1); for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (Math.abs(dx) + Math.abs(dz) <= r + (r > 1 ? 1 : 0)) this.leaf(x + dx, h + dy, z + dz); }
+    for (let dy = 1; dy <= t; dy++) this.put(x, h + dy, z, B.LOG);
+  }
+  deadTree(x, h, z, R) {
+    const t = 5 + (R() * 4 | 0);
+    for (let dy = 1; dy <= t; dy++) this.put(x, h + dy, z, B.DEADWOOD);
+    for (let k = 0; k < 4; k++) { const d = [[1,0],[-1,0],[0,1],[0,-1]][k], y = h + 3 + (R() * (t - 2) | 0), len = 1 + (R() * 2 | 0); for (let i = 1; i <= len; i++) this.put(x + d[0]*i, y + (i > 1 ? 1 : 0), z + d[1]*i, B.DEADWOOD); if (R() < .35) this.put(x + d[0], y - 1, z + d[1], B.WEB); }
+  }
+  graves(cx, cz, R) {
+    for (let dx = -5; dx <= 5; dx += 3) for (let dz = -4; dz <= 4; dz += 4) {
+      const x = cx + dx, z = cz + dz, h = this.hm[z * W + x]; if (h <= SEA || R() < .2) continue;
+      this.put(x, h, z + 1, B.DIRT); this.put(x, h + 1, z + 1, 0); this.put(x, h + 1, z, B.GRAVE); if (R() < .3) this.put(x, h + 2, z, B.GRAVE);
+    }
+    const h = this.hm[cz * W + cx]; this.put(cx, h + 1, cz + 2, B.MOSS); this.put(cx, h + 2, cz + 2, B.TORCH);
+  }
+  tower(cx, h, cz, R) {
+    const top = Math.min(H - 3, h + 11 + (R() * 4 | 0));
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+      const ring = Math.max(Math.abs(dx), Math.abs(dz)) === 3, x = cx + dx, z = cz + dz;
+      if (Math.abs(dx) === 3 && Math.abs(dz) === 3) continue;
+      for (let y = h - 3; y <= h; y++) this.put(x, y, z, B.COBBLE);
+      const ruin = top - (this.hash(x, 7, z) * 6 | 0);
+      for (let y = h + 1; y < H; y++) this.put(x, y, z, ring && y <= ruin && !(dz === 3 && dx === 0 && y <= h + 2) && !(y === h + 6 && (dx === 0 || dz === 0)) ? (this.hash(x, y, z) < .4 ? B.MOSS : B.COBBLE) : 0);
+    }
+    this.put(cx - 1, h + 1, cz - 1, B.CRATE); this.put(cx + 2, h + 1, cz, B.TORCH); this.put(cx - 2, h + 3, cz - 2, B.WEB);
+  }
+  // clareira usada como cenário 3D do menu principal
+  clearing(R) {
+    const { x: cx, z: cz } = MENU_SPOT, base = 18;
+    for (let dx = -26; dx <= 26; dx++) for (let dz = -26; dz <= 26; dz++) {
+      const d = Math.hypot(dx, dz), x = cx + dx, z = cz + dz; if (d > 26) continue;
+      const old = this.hm[z * W + x]; if (d > 15 && old > SEA + 1 && old < 24) continue;
+      const k = Math.max(0, Math.min(1, (d - 14) / 12)), h = Math.round(base * (1 - k) + old * k);
+      for (let y = 1; y < H; y++) if (y > h || y >= h - 3) this.put(x, y, z, y > h ? 0 : y === h ? (Math.abs(dx) <= 1 || this.hash(x, 1, z) < .06 ? B.DIRT : B.GRASS) : B.DIRT);
+      this.hm[z * W + x] = h;
+    }
+    for (let i = 0; i < 90; i++) {
+      const a = R() * 6.283, r = 10 + R() * 16, x = Math.round(cx + Math.cos(a) * r), z = Math.round(cz + Math.sin(a) * r), h = this.hm[z * W + x];
+      if ((Math.abs(x - cx) < 4 && z > cz - 12) || (Math.abs(x - cx) < 11 && z > cz)) continue;
+      if (R() < .25) this.deadTree(x, h, z, R); else if (R() < .5) this.pine(x, h, z, R); else this.oak(x, h, z, R, R() < .1);
+    }
+    // arco em ruínas, lápides e tochas
+    for (let y = 1; y <= 7; y++) for (const dx of [-4, 4]) this.put(cx + dx, base + y, cz - 9, y === 3 ? B.MOSS : B.COBBLE);
+    for (let dx = -4; dx <= 4; dx++) if (dx !== 2) this.put(cx + dx, base + 8, cz - 9, B.MOSS);
+    for (const [dx, dz] of [[-3,-8],[3,-8],[-5,0],[6,3]]) { this.put(cx + dx, base + 1, cz + dz, B.COBBLE); this.put(cx + dx, base + 2, cz + dz, B.TORCH); }
+    for (const [dx, dz] of [[-8,-3],[-7,-6],[8,-2],[7,-5],[9,2]]) this.put(cx + dx, base + 1, cz + dz, B.GRAVE);
+  }
+  house(cx, cz, R, first) {
+    const h = this.hm[cz * W + cx], wall = R() < .5 ? B.BRICK : B.MOSS;
+    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+      const x = cx + dx, z = cz + dz, ax = Math.abs(dx), az = Math.abs(dz);
+      for (let y = h - 5; y <= h; y++) if (!this.solid(x, y, z) && ax < 4 && az < 4) this.put(x, y, z, B.COBBLE);
+      for (let y = h + 1; y <= h + 7; y++) this.put(x, y, z, 0);
+      if (ax <= 3 && az <= 3) {
+        this.put(x, h, z, R() < .12 ? B.COBBLE : B.PLANKS);
+        if (ax === 3 || az === 3) for (let y = 1; y <= 3; y++) {
+          let b = ax === 3 && az === 3 ? B.LOG : wall;
+          if (y === 2 && (dx === 0 || dz === 0)) b = R() < .5 ? B.GLASS : 0;
+          if (dz === 3 && dx === 0 && y <= 2) b = 0;
+          if (y === 3 && b === wall && R() < .12) b = 0;
+          this.put(x, h + y, z, b);
+        }
+      }
+      if (ax + 0 <= 4 && az <= 4 && R() > .1) this.put(x, h + 4 + (ax <= 2 && az <= 2 ? 1 : 0), z, B.ROOF);
+    }
+    this.put(cx - 2, h + 1, cz - 2, B.CRATE); this.put(cx + 2, h + 1, cz - 2, B.CRATE);
+    if (first) this.put(cx + 2, h + 1, cz + 2, B.TORCH);
+    this.houses.push({ x: cx, z: cz, y: h });
+  }
+
+  // --- iluminação por preenchimento (flood fill) numa caixa de colunas
+  relight(x0, x1, z0, z1) {
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0); x1 = Math.min(W - 1, x1); z1 = Math.min(W - 1, z1);
+    for (const [arr, isSky] of [[this.sky, true], [this.blk, false]]) {
+      const q = [], D = this.data;
+      const clear = i => passable(D[i]) || D[i] === B.GLASS;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        let open = isSky;
+        for (let y = H - 1; y >= 0; y--) {
+          const i = this.idx(x, y, z), b = D[i]; let v = 0;
+          if (open && clear(i)) v = 15; else open = false;
+          if (!isSky && (b === B.TORCH || b === B.SHROOM)) v = b === B.TORCH ? 14 : 7;
+          arr[i] = v;
+        }
+      }
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = 0; y < H; y++) {
+        const i = this.idx(x, y, z), v = arr[i]; if (v < 2) continue;
+        if ((x > x0 && arr[i-1] < v-1) || (x < x1 && arr[i+1] < v-1) || (z > z0 && arr[i-W] < v-1) || (z < z1 && arr[i+W] < v-1) || (y > 0 && arr[i-W*W] < v-1) || (y < H-1 && arr[i+W*W] < v-1)) q.push(x, y, z);
+      }
+      // luz que entra pelas bordas da caixa
+      for (let y = 0; y < H; y++) for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) {
+        if (x >= x0 && x <= x1 && z >= z0 && z <= z1) { x = x1; continue; }
+        if (this.inside(x, y, z) && arr[this.idx(x, y, z)] > 1) q.push(x, y, z);
+      }
+      for (let k = 0; k < q.length; k += 3) {
+        const x = q[k], y = q[k+1], z = q[k+2], v = arr[this.idx(x, y, z)];
+        for (const d of DIRS) {
+          const nx = x + d[0], ny = y + d[1], nz = z + d[2];
+          if (nx < x0 || nx > x1 || nz < z0 || nz > z1 || ny < 0 || ny >= H) continue;
+          const i = this.idx(nx, ny, nz), b = this.data[i];
+          const cost = passable(b) || b === B.GLASS ? 1 : b === B.WATER || b === B.LEAVES ? 2 : 99;
+          if (arr[i] < v - cost) { arr[i] = v - cost; q.push(nx, ny, nz); }
+        }
+      }
+    }
+  }
+  start(edits) {
+    this.edits = edits || {};
+    for (const k in this.edits) this.data[+k] = this.edits[k];
+    this.relight(0, W - 1, 0, W - 1);
+  }
+  set(x, y, z, v) {
+    if (!this.inside(x, y, z) || y === 0) return false;
+    const i = this.idx(x, y, z); this.data[i] = v; this.edits[i] = v;
+    this.relight(x - 14, x + 14, z - 14, z + 14);
+    for (let cx = (x - 14) / CH | 0; cx <= (x + 14) / CH | 0; cx++) for (let cz = (z - 14) / CH | 0; cz <= (z + 14) / CH | 0; cz++) {
+      const key = cx + ',' + cz; if (this.meshes.has(key)) this.dirty.add(key);
+    }
+    this.build((x / CH) | 0, (z / CH) | 0);
+    return true;
+  }
+  build(cx, cz) {
+    const key = cx + ',' + cz; this.dirty.delete(key); this.drop(key); this.shadowCache = new Map();
+    const S = { p:[], u:[], l:[], s:[], i:[] }, T = { p:[], u:[], l:[], s:[], i:[] };
+    for (let y = 0; y < H; y++) for (let z = cz * CH; z < cz * CH + CH; z++) for (let x = cx * CH; x < cx * CH + CH; x++) {
+      const b = this.data[this.idx(x, y, z)]; if (!b) continue;
+      if (b === B.TORCH) { for (const f of FACES) this.quad(S, x, y, z, f, b, true); continue; }
+      if (CROSS.includes(b)) { this.cross(S, x, y, z, b); continue; }
+      for (const f of FACES) {
+        const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2]; if (!this.inside(nx, ny, nz) && ny < H) continue;
+        const o = this.get(nx, ny, nz);
+        if (b === B.WATER) { if (passable(o)) this.quad(T, x, y, z, f, b); }
+        else if (passable(o) || o === B.WATER || (o === B.GLASS && b !== B.GLASS) || (o === B.LEAVES && b !== B.LEAVES)) this.quad(S, x, y, z, f, b);
+      }
+    }
+    const list = [];
+    for (const [d, m] of [[S, this.mat], [T, this.waterMat]]) {
+      if (!d.i.length) continue;
+      const mesh = new THREE.Mesh(this.geometry(d), m); this.scene.add(mesh); list.push(mesh);
+    }
+    this.meshes.set(key, list);
+    const far = this.lod.get(key); if (far) far.visible = false;
+  }
+  cross(d, x, y, z, b) {
+    const t = DEF[b].tiles[0], u0 = (t % 8) / 8, v0 = 1 - ((t / 8 | 0) + 1) / 4, i = this.idx(x, y, z);
+    const sky = Math.pow(this.sky[i] / 15, 1.4), blk = b === B.SHROOM ? .9 : Math.pow(this.blk[i] / 15, 1.3);
+    for (const [x0, z0, x1, z1] of [[.1,.1,.9,.9],[.1,.9,.9,.1]]) for (const flip of [0, 1]) {
+      const base = d.p.length / 3, pts = [[x0,0,z0,0,0],[x1,0,z1,1,0],[x0,.9,z0,0,1],[x1,.9,z1,1,1]];
+      for (const p of pts) { d.p.push(x + p[0], y + p[1], z + p[2]); d.u.push(u0 + (p[3] ? .998 : .002) / 8, v0 + (p[4] ? .998 : .002) / 4); d.l.push(sky, blk, b === B.SHROOM ? 1 : .85); d.s.push(1); }
+      if (flip) d.i.push(base, base+2, base+1, base+1, base+2, base+3); else d.i.push(base, base+1, base+2, base+2, base+1, base+3);
+    }
+  }
+  // sombra projetada: segue um raio em direção à lua
+  shadow(x, y, z) {
+    if (!this.shadows) return 1;
+    const key = this.idx(x, Math.min(y, H - 1), z); let v = this.shadowCache.get(key);
+    if (v !== undefined) return v;
+    v = 1;
+    let px = x + .5, py = y + .5, pz = z + .5;
+    for (let i = 0; i < 22; i++) { px += .42; py += .85; pz += .28; if (py >= H) break; const b = this.get(px | 0, py | 0, pz | 0); if (b && b !== B.WATER && !passable(b) && b !== B.GLASS) { v = b === B.LEAVES ? .62 : .48; break; } }
+    this.shadowCache.set(key, v); return v;
+  }
+  // versão simplificada de cada chunk, usada no horizonte
+  buildLOD() {
+    const STEP = 4, N = W / STEP, top = new Int16Array(N * N), type = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      let best = 0, bt = B.STONE, leaves = 0;
+      for (const [ox, oz] of [[0,0],[2,1],[1,3],[3,2]]) for (let y = H - 1; y > 0; y--) { const b = this.get(i*STEP + ox, y, j*STEP + oz); if (b && !passable(b)) { if (b === B.LEAVES || b === B.LOG || b === B.DEADWOOD) leaves++; if (y > best) { best = y; bt = b; } break; } }
+      top[j*N + i] = best + 1; type[j*N + i] = leaves > 1 ? B.LEAVES : bt;
+    }
+    const per = CH / STEP;
+    for (let cx = 0; cx < NC; cx++) for (let cz = 0; cz < NC; cz++) {
+      const d = { p:[], u:[], l:[], s:[], i:[] };
+      for (let j = cz*per; j < cz*per + per; j++) for (let i = cx*per; i < cx*per + per; i++) {
+        const y = top[j*N + i], b = type[j*N + i];
+        for (const f of FACES) {
+          if (f.n[1] < 0) continue;
+          let low = y;
+          if (!f.n[1]) { const a = i + f.n[0], c = j + f.n[2]; low = a < 0 || c < 0 || a >= N || c >= N ? 1 : top[c*N + a]; if (low >= y) continue; }
+          const t = DEF[b].tiles[f.n[1] > 0 ? 0 : 1], u0 = (t % 8) / 8, v0 = 1 - ((t / 8 | 0) + 1) / 4, base = d.p.length / 3;
+          for (const c of f.c) { d.p.push((i + c[0]) * STEP, f.n[1] || c[1] ? y : low, (j + c[2]) * STEP); d.u.push(u0 + (c[f.uv[0]] ? .998 : .002) / 8, v0 + (c[f.uv[1]] ? .998 : .002) / 4); d.l.push(1, 0, f.s * (b === B.LEAVES ? .8 : .95)); d.s.push(1); }
+          d.i.push(base, base+1, base+2, base+2, base+1, base+3);
+        }
+      }
+      const mesh = new THREE.Mesh(this.geometry(d), this.mat); this.scene.add(mesh); this.lod.set(cx + ',' + cz, mesh);
+    }
+  }
+  geometry(d) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(d.u, 2));
+    g.setAttribute('light', new THREE.Float32BufferAttribute(d.l, 3)); g.setAttribute('shadow', new THREE.Float32BufferAttribute(d.s, 1)); g.setIndex(d.i); g.computeBoundingSphere();
+    return g;
+  }
+  quad(d, x, y, z, f, b, torch) {
+    const t = DEF[b].tiles[f.n[1] > 0 ? 0 : f.n[1] < 0 ? 2 : 1], u0 = (t % 8) / 8, v0 = 1 - ((t / 8 | 0) + 1) / 4;
+    const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2], base = d.p.length / 3, ao = [];
+    const li = torch ? this.idx(x, y, z) : this.inside(nx, ny, nz) ? this.idx(nx, ny, nz) : -1;
+    const sky = li < 0 ? 1 : Math.pow(this.sky[li] / 15, 1.4), blk = torch ? 1 : li < 0 ? 0 : Math.pow(this.blk[li] / 15, 1.3);
+    const facing = f.n[0] * .42 + f.n[1] * .85 + f.n[2] * .28;
+    const shadowed = torch || li < 0 ? 1 : facing < 0 ? .7 : this.shadow(nx, ny, nz);
+    for (const c of f.c) {
+      let px = c[0], py = c[1], pz = c[2], occ = 0;
+      if (torch) { px = .42 + px * .16; pz = .42 + pz * .16; py *= .65; }
+      else {
+        if (b === B.WATER && py === 1) py = .85;
+        const a = f.a, o1 = [nx, ny, nz], o2 = [nx, ny, nz], o3 = [nx, ny, nz];
+        o1[a[0]] += c[a[0]] ? 1 : -1; o2[a[1]] += c[a[1]] ? 1 : -1; o3[a[0]] = o1[a[0]]; o3[a[1]] = o2[a[1]];
+        const s1 = this.solid(...o1) ? 1 : 0, s2 = this.solid(...o2) ? 1 : 0;
+        occ = s1 && s2 ? 3 : s1 + s2 + (this.solid(...o3) ? 1 : 0);
+      }
+      const shade = f.s * (1 - occ * .17); ao.push(shade);
+      d.p.push(x + px, y + py, z + pz); d.l.push(sky, blk, torch ? 1 : shade); d.s.push(torch || li < 0 ? 1 : shadowed);
+      d.u.push(u0 + (c[f.uv[0]] ? .998 : .002) / 8, v0 + (c[f.uv[1]] ? .998 : .002) / 4);
+    }
+    if (ao[0] + ao[3] > ao[1] + ao[2]) d.i.push(base, base+1, base+3, base, base+3, base+2);
+    else d.i.push(base, base+1, base+2, base+2, base+1, base+3);
+  }
+  drop(key) { const l = this.meshes.get(key); if (l) { l.forEach(m => { this.scene.remove(m); m.geometry.dispose(); }); this.meshes.delete(key); const far = this.lod.get(key); if (far) far.visible = true; } }
+  // gera os chunks mais próximos primeiro, respeitando um limite de tempo por quadro
+  update(px, pz, dist, ms) {
+    const pcx = px / CH | 0, pcz = pz / CH | 0, need = [];
+    for (let cx = pcx - dist; cx <= pcx + dist; cx++) for (let cz = pcz - dist; cz <= pcz + dist; cz++) {
+      if (cx < 0 || cz < 0 || cx >= NC || cz >= NC || Math.hypot(cx - pcx, cz - pcz) > dist + .5) continue;
+      const key = cx + ',' + cz; if (!this.meshes.has(key) || this.dirty.has(key)) need.push([Math.hypot(cx - pcx, cz - pcz), cx, cz]);
+    }
+    need.sort((a, b) => a[0] - b[0]);
+    const t = performance.now();
+    for (const n of need) { this.build(n[1], n[2]); if (performance.now() - t > ms) break; }
+    for (const key of this.meshes.keys()) { const [a, b] = key.split(',').map(Number); if (Math.hypot(a - pcx, b - pcz) > dist + 2) this.drop(key); }
+    return need.length;
+  }
+  rebuildAll() { for (const k of this.meshes.keys()) this.dirty.add(k); }
+  // DDA: primeiro bloco atingido pelo raio
+  raycast(o, d, max, solidOnly) {
+    let x = Math.floor(o.x), y = Math.floor(o.y), z = Math.floor(o.z), face = [0,0,0], t = 0;
+    const st = [Math.sign(d.x), Math.sign(d.y), Math.sign(d.z)], inv = [Math.abs(1/d.x), Math.abs(1/d.y), Math.abs(1/d.z)];
+    const tm = [(d.x > 0 ? x + 1 - o.x : o.x - x) * inv[0], (d.y > 0 ? y + 1 - o.y : o.y - y) * inv[1], (d.z > 0 ? z + 1 - o.z : o.z - z) * inv[2]];
+    while (t <= max) {
+      const b = this.get(x, y, z);
+      if (b && b !== B.WATER && !(solidOnly && passable(b))) return { x, y, z, b, t, face };
+      const a = tm[0] < tm[1] ? (tm[0] < tm[2] ? 0 : 2) : (tm[1] < tm[2] ? 1 : 2);
+      t = tm[a]; tm[a] += inv[a]; face = [0,0,0]; face[a] = -st[a];
+      if (a === 0) x += st[0]; else if (a === 1) y += st[1]; else z += st[2];
+    }
+    return null;
+  }
+}
+const DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const FACES = [
+  { n:[1,0,0], s:.82, a:[1,2], uv:[2,1], c:[[1,1,1],[1,0,1],[1,1,0],[1,0,0]] },
+  { n:[-1,0,0], s:.82, a:[1,2], uv:[2,1], c:[[0,1,0],[0,0,0],[0,1,1],[0,0,1]] },
+  { n:[0,1,0], s:1, a:[0,2], uv:[0,2], c:[[0,1,1],[1,1,1],[0,1,0],[1,1,0]] },
+  { n:[0,-1,0], s:.55, a:[0,2], uv:[0,2], c:[[0,0,0],[1,0,0],[0,0,1],[1,0,1]] },
+  { n:[0,0,1], s:.7, a:[0,1], uv:[0,1], c:[[0,0,1],[1,0,1],[0,1,1],[1,1,1]] },
+  { n:[0,0,-1], s:.7, a:[0,1], uv:[0,1], c:[[1,0,0],[0,0,0],[1,1,0],[0,1,0]] }
+];
+// caixa (jogador/zumbi) contra o mundo
+function collides(world, x, y, z, hw, h) {
+  for (let ix = Math.floor(x - hw); ix <= Math.floor(x + hw); ix++)
+    for (let iy = Math.floor(y); iy <= Math.floor(y + h); iy++)
+      for (let iz = Math.floor(z - hw); iz <= Math.floor(z + hw); iz++) if (world.solid(ix, iy, iz)) return true;
+  return false;
+}
+function moveBody(world, e, dt, hw, h) {
+  let blocked = false; e.ground = false;
+  const sp = Math.max(Math.abs(e.vel.x), Math.abs(e.vel.y), Math.abs(e.vel.z)) * dt, n = Math.max(1, Math.ceil(sp / .2)), step = dt / n;
+  for (let s = 0; s < n; s++) for (const a of ['x','z','y']) {
+    const move = e.vel[a] * step; if (!move) continue;
+    const p = e.pos.clone(); p[a] += move;
+    if (!collides(world, p.x, p.y, p.z, hw, h)) { e.pos[a] = p[a]; continue; }
+    // encosta exatamente na face do obstáculo
+    const lo = a === 'y' ? 0 : hw, hi = a === 'y' ? h : hw;
+    const snap = move > 0 ? Math.floor(p[a] + hi) - hi - .001 : Math.floor(p[a] - lo) + 1 + lo + .001;
+    const q = e.pos.clone(); q[a] = snap;
+    if ((move > 0 ? snap >= e.pos[a] : snap <= e.pos[a]) && !collides(world, q.x, q.y, q.z, hw, h)) e.pos[a] = snap;
+    if (a === 'y') { if (move < 0) e.ground = true; } else blocked = true;
+    e.vel[a] = 0;
+  }
+  return blocked;
+}
+
+</script>
+<script>
+// Zumbis (IA, modelo cúbico, ataque) e partículas pixeladas.
+class Particles {
+  constructor(scene) { this.scene = scene; this.list = []; this.geo = new THREE.BoxGeometry(1,1,1); this.mats = {}; }
+  burst(p, color, n, speed = 3, size = .09) {
+    const m = this.mats[color] || (this.mats[color] = new THREE.MeshBasicMaterial({ color }));
+    for (let i = 0; i < n && this.list.length < 260; i++) {
+      const c = new THREE.Mesh(this.geo, m); c.position.copy(p); c.scale.setScalar(size * (.6 + Math.random() * .8)); this.scene.add(c);
+      this.list.push({ m:c, v:new THREE.Vector3((Math.random()-.5)*speed, Math.random()*speed, (Math.random()-.5)*speed), t:.4 + Math.random()*.4 });
+    }
+  }
+  update(dt) { this.list = this.list.filter(q => { q.t -= dt; q.v.y -= 9 * dt; q.m.position.addScaledVector(q.v, dt); if (q.t > 0) return true; this.scene.remove(q.m); return false; }); }
+}
+
+const BOX = new THREE.BoxGeometry(1,1,1);
+class Zombie {
+  constructor(scene, x, y, z, runner) {
+    this.pos = new THREE.Vector3(x, y, z); this.vel = new THREE.Vector3(); this.hp = runner ? 70 : 100; this.speed = runner ? 3.6 : 1.7 + Math.random() * .6;
+    this.cool = 0; this.rise = 0; this.lunge = 0; this.heading = Math.random() * 6.28; this.groan = Math.random() * 5; this.walk = 0; this.stuck = 0; this.flash = 0; this.dead = 0; this.side = 0;
+    this.g = new THREE.Group(); this.parts = [];
+    const part = (w,h,d,c,px,py,pz,parent = this.g) => { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color:c })); m.scale.set(w,h,d); m.position.set(px,py,pz); m.userData.c = new THREE.Color(c); parent.add(m); this.parts.push(m); return m; };
+    const limb = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); this.g.add(p); return p; };
+    const skin = runner ? 0x8a8f66 : 0x66806a, shirt = runner ? 0x7a3b4c : [0x2d3a4a, 0x3c3448, 0x46392a][Math.random()*3|0];
+    part(.56,.68,.3,shirt,0,1.05,0); part(.5,.5,.5,skin,0,1.66,0);
+    part(.11,.08,.02,0xff4030,-.12,1.7,.26); part(.11,.08,.02,0xff4030,.12,1.7,.26); part(.24,.06,.02,0x2a1a1a,0,1.53,.26);
+    // pernas com joelho
+    this.knees = [];
+    this.legs = [-.15,.15].map(x => { const p = limb(x,.72); part(.26,.38,.28,0x24232c,0,-.19,0,p); const k = new THREE.Group(); k.position.y = -.36; p.add(k); part(.24,.36,.26,0x201c1c,0,-.18,0,k); this.knees.push(k); return p; });
+    part(.3,.14,.32,0x4a1f22,.1,1.2,.01); part(.52,.12,.34,0x1b1612,0,.76,0);
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(.46, 10), new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:.4, depthWrite:false }));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = .03; this.g.add(blob); this.blob = blob;
+    this.arms = [-.39,.39].map(x => { const p = limb(x,1.33); part(.2,.66,.22,skin,0,-.28,0,p); p.rotation.x = -1.45; return p; });
+    scene.add(this.g); this.scene = scene;
+  }
+  hitbox() { const p = this.pos; return {
+    head: new THREE.Box3(new THREE.Vector3(p.x-.29, p.y+1.4, p.z-.29), new THREE.Vector3(p.x+.29, p.y+1.95, p.z+.29)),
+    body: new THREE.Box3(new THREE.Vector3(p.x-.38, p.y, p.z-.38), new THREE.Vector3(p.x+.38, p.y+1.4, p.z+.38)) }; }
+  damage(n) { if (this.dead) return false; this.hp -= n; this.flash = .12; if (this.hp <= 0) { this.dead = .7; return true; } return false; }
+  update(dt, game) {
+    const { world, player } = game;
+    if (this.dead) { this.dead -= dt; this.g.rotation.x = -Math.min(1.5, (.7 - this.dead) * 3.5); this.shade(world, game.day); return this.dead > 0; }
+    const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z, dy = player.pos.y - this.pos.y, d = Math.hypot(dx, dz);
+    if (d > 120) return false;
+    const chase = d < (game.night ? 55 : 26) || this.hp < 70;
+    let a = Math.atan2(dx, dz);
+    if (!chase) { this.wander = (this.wander === undefined ? this.heading : this.wander) + (Math.random() - .5) * dt * 2.4; a = this.wander; }
+    this.side = Math.max(0, this.side - dt); if (this.side) a += this.turn;
+    // separação entre zumbis
+    let sx = 0, sz = 0;
+    for (const o of game.zombies || []) { if (o === this || o.dead) continue; const ox = this.pos.x - o.pos.x, oz = this.pos.z - o.pos.z, od = Math.hypot(ox, oz); if (od < .8 && od > .001) { sx += ox / od; sz += oz / od; } }
+    // gira aos poucos em vez de virar instantaneamente
+    this.heading += Math.atan2(Math.sin(a - this.heading), Math.cos(a - this.heading)) * Math.min(1, dt * 6);
+    this.rise = Math.max(0, this.rise - dt);
+    const stagger = this.flash > 0 ? .25 : 1;
+    const want = !this.rise && d > 1.1 ? this.speed * (game.night ? 1.15 : .85) * (chase ? 1 : .4) * stagger : 0;
+    this.spd = (this.spd || 0) + (want - (this.spd || 0)) * Math.min(1, dt * 4);
+    const k = Math.min(1, dt * 9);
+    this.vel.x += (Math.sin(this.heading) * this.spd + sx * 1.2 - this.vel.x) * k; this.vel.z += (Math.cos(this.heading) * this.spd + sz * 1.2 - this.vel.z) * k;
+    this.g.rotation.y = this.heading;
+    const inWater = world.get(Math.floor(this.pos.x), Math.floor(this.pos.y + .6), Math.floor(this.pos.z)) === B.WATER;
+    this.vel.y = inWater ? 1.6 : Math.max(-22, this.vel.y - 24 * dt);
+    const blocked = moveBody(world, this, dt, .3, 1.8);
+    if (blocked) {
+      if (this.ground) this.vel.y = 7.6;
+      this.stuck += dt;
+      if (this.stuck > 1.2 && chase) {
+        // tenta derrubar materiais frágeis; senão contorna
+        const fx = Math.floor(this.pos.x + Math.sin(a) * .65), fz = Math.floor(this.pos.z + Math.cos(a) * .65);
+        let broke = false;
+        for (const h of [1, 0]) { const y = Math.floor(this.pos.y + .1) + h, b = world.get(fx, y, fz);
+          if (!broke && [B.PLANKS, B.GLASS, B.LEAVES, B.ROOF, B.CRATE].includes(b)) { this.gnaw = (this.gnaw || 0) + 1; broke = true; this.lunge = .4; Sfx.dig(); if (this.gnaw >= (b === B.GLASS ? 1 : 4)) { world.set(fx, y, fz, 0); this.gnaw = 0; } } }
+        if (!broke) { this.side = 1.2; this.turn = Math.random() < .5 ? 1.4 : -1.4; }
+        this.stuck = broke ? .2 : 0;
+      }
+    } else this.stuck = Math.max(0, this.stuck - dt);
+    this.cool -= dt;
+    if (!this.rise && d < 1.35 && Math.abs(dy) < 1.6 && this.cool <= 0) { this.cool = 1.1; this.lunge = .4; game.hurt(game.night ? 12 : 8); }
+    this.groan -= dt;
+    if (this.groan <= 0) { this.groan = 3 + Math.random() * 6; if (d < 30) { const rel = Math.atan2(dx, dz) - player.yaw; Sfx.zombie(1 - d / 30, Math.max(-1, Math.min(1, Math.sin(rel)))); } }
+    // animação: passada arrastada, joelhos, balanço do tronco e bote
+    this.walk += dt * this.spd * 3.6;
+    const s = Math.sin(this.walk), amp = Math.min(1, this.spd / 1.5);
+    this.legs[0].rotation.x = s * .65 * amp; this.legs[1].rotation.x = -s * .5 * amp;
+    this.knees[0].rotation.x = Math.max(0, -Math.cos(this.walk)) * .9 * amp; this.knees[1].rotation.x = Math.max(0, Math.cos(this.walk)) * .5 * amp;
+    this.lunge = Math.max(0, this.lunge - dt);
+    const bite = Math.sin(Math.PI * (1 - this.lunge / .4)) * (this.lunge > 0);
+    this.arms[0].rotation.x = -1.4 + s * .22 - bite * .8; this.arms[1].rotation.x = -1.2 - s * .22 - bite * .8;
+    this.g.rotation.x = .09 * amp + bite * .25; this.g.rotation.z = s * .07 * amp;
+    this.g.position.copy(this.pos); this.g.position.y += Math.abs(Math.cos(this.walk)) * .05 * amp - this.rise * 1.4;
+    this.flash -= dt; this.shade(world, game.day);
+    return this.pos.y > 0;
+  }
+  shade(world, day) {
+    const x = Math.floor(this.pos.x), y = Math.min(H - 1, Math.floor(this.pos.y + 1)), z = Math.floor(this.pos.z);
+    let l = 1; if (world.inside(x, y, z)) { const i = world.idx(x, y, z); l = Math.max(.16, world.sky[i] / 15 * (.3 + .55 * day), world.blk[i] / 15); }
+    for (const m of this.parts) { if (this.flash > 0) m.material.color.set(0xffffff); else m.material.color.copy(m.userData.c).multiplyScalar(m.userData.c.r > .9 ? 1 : l); }
+  }
+  remove() { this.scene.remove(this.g); this.parts.forEach(m => m.material.dispose()); this.blob.geometry.dispose(); this.blob.material.dispose(); }
+}
+
+</script>
+<script>
+// Animais pacíficos de dark fantasy: cervo espectral, lobo das sombras, corvo e fogo-fátuo.
+const KINDS = {
+  deer:  { speed:1.3, run:4.2 },
+  wolf:  { speed:1.5, run:4.6 },
+  crow:  { speed:2.2, run:5, fly:true },
+  wisp:  { speed:.8, run:2.5, fly:true }
+};
+class Creature {
+  constructor(scene, kind, x, y, z) {
+    this.scene = scene; this.kind = kind; this.k = KINDS[kind];
+    this.pos = new THREE.Vector3(x, y, z); this.vel = new THREE.Vector3(); this.heading = Math.random() * 6.28;
+    this.think = 0; this.walk = Math.random() * 6; this.fear = 0; this.g = new THREE.Group(); this.parts = []; this.legs = []; this.wings = [];
+    const part = (w,h,d,c,px,py,pz,parent = this.g, glow) => { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color:c, transparent:glow === 2, opacity:glow === 2 ? .25 : 1, depthWrite:glow !== 2 })); m.scale.set(w,h,d); m.position.set(px,py,pz); m.userData = { c:new THREE.Color(c), glow }; parent.add(m); this.parts.push(m); return m; };
+    const pivot = (x,y,z) => { const p = new THREE.Group(); p.position.set(x,y,z); this.g.add(p); return p; };
+    const legs = (w, h, len, c, spread) => { for (const [sx, sz] of [[-1,1],[1,1],[-1,-1],[1,-1]]) { const p = pivot(sx*spread, h, sz*len); part(w,h,w,c,0,-h/2,0,p); this.legs.push(p); } };
+    if (kind === 'deer') {
+      part(.46,.52,1.0,0x4b4558,0,1.05,0); part(.22,.6,.24,0x4b4558,0,1.45,.52); part(.28,.28,.46,0x5d566c,0,1.78,.66);
+      for (const s of [-1,1]) { part(.06,.06,.02,0x8ff5e0,s*.1,1.82,.9,this.g,1); part(.06,.5,.06,0xbfeee4,s*.14,2.14,.56,this.g,1); part(.3,.06,.06,0xbfeee4,s*.27,2.24,.56,this.g,1); part(.06,.25,.06,0xbfeee4,s*.39,2.38,.56,this.g,1); }
+      legs(.12,.8,.38,0x2e2a38,.16);
+    } else if (kind === 'wolf') {
+      part(.42,.42,.9,0x24222c,0,.68,0); part(.5,.5,.34,0x302d3a,0,.76,.36); part(.34,.32,.34,0x302d3a,0,.98,.68); part(.18,.16,.24,0x1c1a22,0,.9,.94);
+      for (const s of [-1,1]) { part(.1,.16,.06,0x1c1a22,s*.11,1.2,.62); part(.07,.05,.02,0xffc24a,s*.09,1.02,.86,this.g,1); }
+      const t = pivot(0,.78,-.45); part(.16,.16,.6,0x1c1a22,0,0,-.26,t); this.tail = t; legs(.13,.5,.32,0x1c1a22,.15);
+    } else if (kind === 'crow') {
+      part(.2,.18,.34,0x16141c,0,.2,0); part(.16,.16,.16,0x1e1b26,0,.32,.2); part(.06,.05,.14,0xb08a3a,0,.3,.34); part(.14,.04,.24,0x0e0d12,0,.2,-.27);
+      for (const s of [-1,1]) { part(.03,.03,.02,0xff5040,s*.05,.35,.29,this.g,1); const w = pivot(s*.1,.26,0); part(.42,.04,.22,0x121018,s*.2,0,0,w); this.wings.push(w); }
+    } else {
+      part(.16,.16,.16,0xd6fff4,0,0,0,this.g,1); part(.44,.44,.44,0x66e8d0,0,0,0,this.g,2);
+    }
+    scene.add(this.g); this.g.position.copy(this.pos);
+  }
+  scare() { this.fear = 4; }
+  update(dt, game) {
+    const { world, player } = game, p = this.pos, k = this.k;
+    const dx = p.x - player.pos.x, dz = p.z - player.pos.z, d = Math.hypot(dx, dz);
+    if (d > 90) return false;
+    const shy = { deer:8, wolf:4, crow:6, wisp:3 }[this.kind];
+    if (d < shy) this.fear = Math.max(this.fear, 1.5);
+    this.fear = Math.max(0, this.fear - dt); this.think -= dt;
+    if (this.think <= 0) { this.think = 2 + Math.random() * 4; this.heading = Math.random() * 6.28; this.rest = !k.fly && Math.random() < .35; }
+    const a = this.fear ? Math.atan2(dx, dz) : this.heading;
+    const speed = this.fear ? k.run : this.rest ? 0 : k.speed;
+    this.vel.x = Math.sin(a) * speed; this.vel.z = Math.cos(a) * speed;
+    const ground = world.surface(Math.max(0, Math.min(W - 1, p.x | 0)), Math.max(0, Math.min(W - 1, p.z | 0))) + 1;
+    this.walk += dt * (k.fly ? 14 : speed * 3.4);
+    if (k.fly) {
+      const alt = Math.max(ground, SEA + 1) + (this.kind === 'wisp' ? 1.4 + Math.sin(this.walk * .2) * .4 : this.fear ? 9 : 5);
+      p.x += this.vel.x * dt; p.z += this.vel.z * dt; p.y += (alt - p.y) * Math.min(1, dt * 2);
+      this.wings.forEach((w, i) => w.rotation.z = Math.sin(this.walk) * .7 * (i ? 1 : -1));
+    } else {
+      this.vel.y = Math.max(-22, (this.vy || 0) - 24 * dt);
+      const blocked = moveBody(world, this, dt, .3, 1.2);
+      if (blocked && this.ground) this.vel.y = 7.6;
+      if (world.get(p.x | 0, (p.y + .4) | 0, p.z | 0) === B.WATER) this.vel.y = 2;
+      this.vy = this.vel.y;
+      const s = speed ? Math.sin(this.walk) * .6 : 0;
+      this.legs.forEach((l, i) => l.rotation.x = i === 0 || i === 3 ? s : -s);
+      if (this.tail) this.tail.rotation.y = Math.sin(this.walk * .6) * .3;
+    }
+    if (speed) this.g.rotation.y = a;
+    this.g.position.copy(p);
+    const x = p.x | 0, y = Math.min(H - 1, (p.y + 1) | 0), z = p.z | 0;
+    let l = 1; if (world.inside(x, y, z)) { const i = world.idx(x, y, z); l = Math.max(.25, world.sky[i] / 15 * (.3 + .55 * game.day), world.blk[i] / 15); }
+    for (const m of this.parts) if (!m.userData.glow) m.material.color.copy(m.userData.c).multiplyScalar(l);
+    return p.y > 0;
+  }
+  remove() { this.scene.remove(this.g); this.parts.forEach(m => m.material.dispose()); }
+}
+class Wildlife {
+  constructor(scene) { this.scene = scene; this.list = []; this.t = 0; }
+  update(dt, game) {
+    this.list = this.list.filter(c => c.update(dt, game) || (c.remove(), false));
+    this.t -= dt; if (this.t > 0 || this.list.length >= 12) return;
+    this.t = 1.5;
+    const { world, player } = game, a = Math.random() * 6.28, r = 18 + Math.random() * 30;
+    const x = Math.floor(player.pos.x + Math.cos(a) * r), z = Math.floor(player.pos.z + Math.sin(a) * r);
+    if (x < 2 || z < 2 || x > W - 3 || z > W - 3) return;
+    const y = world.surface(x, z);
+    if (world.get(x, y + 1, z) === B.WATER) return;
+    const kinds = game.night ? ['wolf','wisp','wisp','crow','deer'] : ['deer','deer','crow','crow','wolf'];
+    const kind = kinds[Math.random() * kinds.length | 0];
+    this.list.push(new Creature(this.scene, kind, x + .5, y + (KINDS[kind].fly ? 3 : 1.05), z + .5));
+  }
+  scare(pos) { for (const c of this.list) if (c.pos.distanceTo(pos) < 30) c.scare(); }
+  show(v) { this.list.forEach(c => c.g.visible = v); }
+}
+
+</script>
+<script>
+// Armas: modelos em primeira pessoa, disparo, mira, recarga e recuo.
+const GUNS = {
+  pistol:  { name:'Pistola',     mag:12, rate:.26, dmg:28, pellets:1, spread:.016, reload:1.2, auto:false, ammo:'ammo',   zoom:58, kick:.05 },
+  rifle:   { name:'Fuzil',       mag:30, rate:.11, dmg:22, pellets:1, spread:.028, reload:2.0, auto:true,  ammo:'ammo',   zoom:42, kick:.035 },
+  shotgun: { name:'Escopeta',    mag:6,  rate:.85, dmg:14, pellets:8, spread:.085, reload:2.4, auto:false, ammo:'shells', zoom:60, kick:.14 }
+};
+class Weapons {
+  constructor(camera) {
+    this.holder = new THREE.Group(); this.holder.scale.setScalar(.8); camera.add(this.holder); this.models = {};
+    this.mags = { pistol:12, rifle:30, shotgun:6 }; this.cool = 0; this.reloading = 0; this.kick = 0; this.aim = 0; this.flashT = 0; this.current = null; this.swing = 0;
+    const cube = (g,w,h,d,c,x,y,z) => { const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color:c })); m.scale.set(w,h,d); m.position.set(x,y,z); g.add(m); };
+    const hand = g => { cube(g,.09,.09,.12,0xc98f66,0,-.12,.06); cube(g,.11,.11,.3,0x4d5b3c,.02,-.16,.26); };
+    const mk = (n, fn) => { const g = new THREE.Group(); fn(g); g.visible = false; this.holder.add(g); this.models[n] = g; };
+    mk('pistol', g => { cube(g,.08,.09,.32,0x3a3f4a,0,0,-.08); cube(g,.07,.14,.08,0x23262d,0,-.1,.03); cube(g,.02,.03,.02,0xffb224,0,.06,-.22); hand(g); });
+    mk('rifle', g => { cube(g,.09,.11,.52,0x2f343c,0,0,-.14); cube(g,.04,.04,.28,0x15171c,0,.02,-.52); cube(g,.07,.2,.09,0x23262d,0,-.14,-.14); cube(g,.08,.1,.2,0x6b4a2f,0,-.02,.2); cube(g,.02,.05,.02,0xffb224,0,.08,-.36); hand(g); });
+    mk('shotgun', g => { cube(g,.07,.07,.66,0x2a2d33,0,.02,-.24); cube(g,.1,.07,.22,0x8a5a34,0,-.05,-.32); cube(g,.09,.1,.26,0x6b4a2f,0,-.03,.14); cube(g,.02,.03,.02,0xffb224,0,.07,-.55); hand(g); });
+    mk('tool', g => { cube(g,.05,.42,.05,0x8a5a34,0,.04,-.05); cube(g,.34,.07,.07,0x8c919c,0,.26,-.05); hand(g); });
+    mk('item', g => { cube(g,.15,.15,.15,0xbb9966,0,-.02,-.08); hand(g); });
+    this.flash = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color:0xffd35a })); this.flash.visible = false; this.holder.add(this.flash);
+  }
+  show(name, tint) {
+    if (this.current !== name) { this.reloading = 0; this.kick = .12; }
+    this.current = name; for (const k in this.models) this.models[k].visible = k === name;
+    if (name === 'item' && tint !== undefined) this.models.item.children[0].material.color.set(tint);
+  }
+  startReload(inv) {
+    const g = GUNS[this.current]; if (!g || this.reloading || this.mags[this.current] >= g.mag || !inv[g.ammo]) return false;
+    this.reloading = g.reload; Sfx.reload(); return true;
+  }
+  // retorna true quando um disparo acontece
+  tryFire(inv) {
+    const g = GUNS[this.current]; if (!g || this.cool > 0 || this.reloading) return false;
+    if (this.mags[this.current] <= 0) { this.cool = .3; if (!this.startReload(inv)) Sfx.empty(); return false; }
+    this.mags[this.current]--; this.cool = g.rate; this.kick = g.kick; this.flashT = .05; Sfx.shot(this.current); return true;
+  }
+  update(dt, aiming, moving, t, inv) {
+    const g = GUNS[this.current];
+    this.cool -= dt; this.flashT -= dt; this.swing = Math.max(0, this.swing - dt * 4); this.kick *= Math.pow(.001, dt);
+    if (this.reloading) { this.reloading -= dt; if (this.reloading <= 0) { this.reloading = 0; const need = g.mag - this.mags[this.current], n = Math.min(need, inv[g.ammo] || 0); this.mags[this.current] += n; inv[g.ammo] -= n; this.onReload && this.onReload(); } }
+    this.aim += ((aiming && g && !this.reloading ? 1 : 0) - this.aim) * Math.min(1, dt * 14);
+    const rl = this.reloading ? Math.sin(Math.PI * (1 - this.reloading / g.reload)) : 0, bob = moving ? (1 - this.aim) * .015 : 0;
+    this.holder.position.set(.24 * (1 - this.aim) + Math.sin(t * 9) * bob, -.2 + this.aim * .1 - rl * .18 + Math.abs(Math.cos(t * 9)) * bob, -.48 + this.kick);
+    this.holder.rotation.set(this.kick * 1.6 - rl * .8 - Math.sin(this.swing * Math.PI) * 1.1, 0, rl * .9);
+    this.flash.visible = this.flashT > 0 && !!g;
+    if (this.flash.visible) { this.flash.position.set(0, .02, this.current === 'pistol' ? -.3 : -.68); this.flash.scale.setScalar(.07 + Math.random() * .07); this.flash.rotation.z = Math.random() * 6; }
+  }
+}
+
+</script>
+<script>
+// Céu sombrio procedural (nuvens, lua, estrelas) e névoa em movimento.
+class Sky {
+  constructor(scene) {
+    this.uniforms = { time:{value:0}, day:{value:0}, moonDir:{value:new THREE.Vector3(0,.5,-1).normalize()}, fogColor:{value:new THREE.Color()} };
+    const mat = new THREE.ShaderMaterial({ uniforms:this.uniforms, side:THREE.BackSide, depthWrite:false, depthTest:false,
+      vertexShader:'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader:`uniform float time,day; uniform vec3 moonDir,fogColor; varying vec3 vD;
+        float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+        float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+        float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*n(p); p*=2.03; a*=.5; } return s; }
+        void main(){
+          vec3 d=normalize(vD); float up=max(d.y,0.);
+          vec3 top=mix(vec3(.012,.016,.045),vec3(.19,.2,.29),day);
+          vec3 c=mix(fogColor,top,smoothstep(0.,.45,up));
+          vec3 sg=floor(d*190.); float star=step(.9965,h(sg.xy+sg.z*37.))*(1.-day)*smoothstep(.08,.3,up);
+          c+=vec3(.7,.75,.9)*star;
+          vec3 m=moonDir; float md=dot(d,m);
+          vec3 right=normalize(cross(m,vec3(0,0,1))), v=cross(right,m); vec2 q=vec2(dot(d,right),dot(d,v));
+          float disc=smoothstep(.052,.048,length(q))*step(0.,md);
+          vec3 moon=mix(vec3(.86,.88,.95),vec3(.55,.58,.7),smoothstep(.45,.7,fbm(q*70.+3.)));
+          vec3 halo=mix(vec3(.2,.26,.45),vec3(.5,.36,.3),day)*(pow(max(md,0.),60.)*.6+pow(max(md,0.),8.)*.14);
+          c=mix(c,mix(moon,vec3(.95,.82,.68),day),disc*(1.-day*.55))+halo;
+          vec2 uv=d.xz/(up+.16);
+          float cl=smoothstep(.42,.78,fbm(uv*1.5+vec2(time*.018,time*.006))+fbm(uv*4.-time*.02)*.22);
+          vec3 cc=mix(vec3(.028,.03,.058),vec3(.14,.14,.2),day)+vec3(.3,.36,.55)*pow(max(md,0.),14.)*(1.-cl*.6);
+          c=mix(c,cc,cl*.9*smoothstep(.02,.2,up));
+          c=mix(fogColor,c,smoothstep(-.02,.16,d.y));
+          gl_FragColor=vec4(c,1.);
+        }` });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), mat); this.dome.renderOrder = -1; this.dome.frustumCulled = false; scene.add(this.dome);
+    // farrapos de névoa que atravessam o cenário
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(255,255,255,.8)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0,0,64,64);
+    const tex = new THREE.CanvasTexture(cv); this.mist = [];
+    for (let i = 0; i < 28; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, opacity:0, depthWrite:false, color:0x8a93ad }));
+      s.scale.set(10 + Math.random()*10, 2.6 + Math.random()*2, 1); scene.add(s);
+      this.mist.push({ s, x:(Math.random()-.5)*60, z:(Math.random()-.5)*60, y:Math.random()*2.5, v:.4 + Math.random()*.8 });
+    }
+  }
+  update(dt, t, center, day, ground, amount) {
+    this.dome.position.copy(center); this.uniforms.time.value = t; this.uniforms.day.value = day;
+    this.mist.forEach((m, i) => {
+      m.x += m.v * dt; if (m.x > 30) m.x -= 60;
+      // os farrapos acompanham o observador sem "teleportar"
+      const wrap = (v, c) => c + ((((v - c + 30) % 60) + 60) % 60 - 30);
+      const px = wrap(m.x, center.x), pz = wrap(m.z, center.z), d = Math.hypot(px - center.x, pz - center.z);
+      m.s.position.set(px, ground(px, pz) + 1 + m.y, pz); m.s.visible = i < amount;
+      m.s.material.opacity = Math.max(0, Math.min(1, (d - 6) / 8, (30 - d) / 8)) * (.2 - day * .08);
+    });
+  }
+}
+
+</script>
+<script>
+// Cena 3D viva atrás do menu principal: clareira, arco em ruínas, tochas e zumbis caminhando.
+class MenuScene {
+  constructor(scene, world) {
+    this.scene = scene; this.world = world; this.walkers = []; this.t = 0;
+    const { x, z } = MENU_SPOT;
+    // rotas em volta da clareira
+    const routes = [[[-5,1],[-7,-1],[-5,-4],[-4,-1]], [[5,0],[7,-4],[4,-4]], [[0,-13],[0,-4],[1,-9]], [[-4,-6],[-6,-5],[-3,-10]]];
+    this.routes = routes.map(r => r.map(p => new THREE.Vector3(x + p[0] + .5, 19, z + p[1] + .5)));
+  }
+  start() {
+    this.stop();
+    this.walkers = this.routes.map((r, i) => {
+      const zb = new Zombie(this.scene, r[0].x, 19.01, r[0].z, false); zb.speed = .55 + i * .08; zb.groan = 2 + i * 3;
+      return { zb, route:r, next:1 };
+    });
+  }
+  stop() { this.walkers.forEach(w => w.zb.remove()); this.walkers = []; }
+  update(dt, camera) {
+    this.t += dt;
+    const { x, z } = MENU_SPOT, t = this.t;
+    camera.position.set(x + .5 + Math.sin(t * .11) * 2.6, 21.6 + Math.sin(t * .17) * .35, z + 9.5 + Math.cos(t * .09) * 1.2);
+    camera.lookAt(x + .5 + Math.sin(t * .07) * 1.2, 21.3, z - 7);
+    for (const w of this.walkers) {
+      const goal = w.route[w.next];
+      if (Math.hypot(goal.x - w.zb.pos.x, goal.z - w.zb.pos.z) < 1.3) w.next = (w.next + 1) % w.route.length;
+      w.zb.update(dt, { world:this.world, player:{ pos:goal, yaw:0 }, night:true, day:.9, zombies:this.walkers.map(o => o.zb), hurt:() => {} });
+    }
+  }
+}
+
+</script>
+<script>
+// Laço principal: jogador, controles, sobrevivência, inventário, construção, dia e noite.
+const $ = id => document.getElementById(id);
+const mobile = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+document.body.classList.toggle('mobile', mobile);
+const renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:'high-performance' });
+const opts = Settings.data;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, .05, 700);
+camera.rotation.order = 'YXZ'; scene.add(camera); scene.background = new THREE.Color();
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const SAVE = 'vigilia-v2';
+let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
+// progresso da versão anterior: mantém inventário e estatísticas (o mapa mudou de tamanho)
+let old = null; if (!saved) { try { old = JSON.parse(localStorage.getItem('vigilia-v1')); } catch (e) {} }
+const seed = saved ? saved.seed : (Math.random() * 1e9) | 0;
+const world = new World(scene, seed); world.start(saved && saved.edits);
+const parts = new Particles(scene), guns = new Weapons(camera);
+world.shadows = opts.quality !== 'baixa';
+world.buildLOD();
+const sky = new Sky(scene), menuScene = new MenuScene(scene, world);
+let view = opts.distance, budget = 7;
+function applySettings(k) {
+  view = opts.distance;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, { baixa:.75, media:1, alta:1.5 }[opts.quality])); resize();
+  budget = opts.quality === 'baixa' ? 5 : 8;
+  if (k === 'quality') { const sh = opts.quality !== 'baixa'; if (sh !== world.shadows) { world.shadows = sh; world.rebuildAll(); } }
+  Sfx.volume(opts.volume / 100);
+}
+Settings.onChange(applySettings);
+
+const spawnPoint = () => new THREE.Vector3(W/2 + .5, world.surface(W/2, W/2) + 1.01, W/2 + .5);
+const startInv = () => ({ ammo:60, shells:0, planks:30, cobble:10, torch:6, food:4, bandage:2, coal:0, iron:0, log:0, dirt:0, stone:0, sand:0, brick:0, glass:0, leaves:0, moss:0, roof:0, rifle:0, shotgun:0 });
+const player = { pos:spawnPoint(), vel:new THREE.Vector3(), yaw:-.75, pitch:0, hp:100, food:100, stam:100, ground:false };
+let inv = startInv(), time = .33, days = 1, kills = 0, heads = 0;
+if (old) { inv = Object.assign(inv, old.inv); time = old.time; days = old.days; kills = old.kills; Object.assign(guns.mags, old.mags); }
+if (saved) { inv = Object.assign(inv, saved.inv); time = saved.time; days = saved.days; kills = saved.kills; player.pos.fromArray(saved.pos); player.hp = saved.hp; player.food = saved.food; Object.assign(guns.mags, saved.mags); }
+
+const zombies = [], wildlife = new Wildlife(scene);
+const game = { world, player, zombies, night:false, day:1, hurt };
+
+const ITEMS = { ammo:'Balas', shells:'Cartuchos', planks:'Tábuas', cobble:'Pedregulho', torch:'Tochas', food:'Comida', bandage:'Curativos', coal:'Carvão', iron:'Ferro', log:'Troncos', dirt:'Terra', sand:'Areia', brick:'Tijolos', glass:'Vidro', leaves:'Folhas', moss:'Pedra musgosa', roof:'Telhas', deadwood:'Madeira morta', shroom:'Cogumelos', web:'Teias', grave:'Lápides' };
+const BLOCK_OF = { planks:B.PLANKS, cobble:B.COBBLE, torch:B.TORCH, dirt:B.DIRT, sand:B.SAND, brick:B.BRICK, glass:B.GLASS, log:B.LOG, moss:B.MOSS, roof:B.ROOF, leaves:B.LEAVES, deadwood:B.DEADWOOD, shroom:B.SHROOM, web:B.WEB, grave:B.GRAVE };
+const DROP = { [B.GRASS]:'dirt', [B.DIRT]:'dirt', [B.STONE]:'cobble', [B.SAND]:'sand', [B.LOG]:'log', [B.PLANKS]:'planks', [B.COBBLE]:'cobble', [B.BRICK]:'brick', [B.GLASS]:'glass', [B.SNOW]:'dirt', [B.COAL]:'coal', [B.IRON]:'iron', [B.TORCH]:'torch', [B.MOSS]:'moss', [B.ROOF]:'roof', [B.LEAVES]:'leaves', [B.DEADWOOD]:'deadwood', [B.SHROOM]:'shroom', [B.WEB]:'web', [B.GRAVE]:'grave' };
+
+// ---------- barra de itens ----------
+let slot = 0, extraBlock = 'dirt';
+const slots = () => ['pistol','rifle','shotgun','tool','planks',extraBlock,'torch','food','bandage'];
+function hotbar() {
+  const h = $('hot');
+  if (!h.children.length) for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.addEventListener('pointerdown', e => { e.preventDefault(); select(i); }); h.appendChild(b); }
+  slots().forEach((s, i) => {
+    const gun = GUNS[s], has = s === 'tool' || (gun ? s === 'pistol' || inv[s] > 0 : true);
+    const label = gun ? (has ? gun.name : '—') : s === 'tool' ? 'Picareta' : `${ITEMS[s]}<br>${inv[s]}`;
+    h.children[i].innerHTML = `${i+1}<br>${label}`; h.children[i].classList.toggle('on', i === slot);
+  });
+}
+function held() { return slots()[slot]; }
+function select(i) {
+  const s = slots()[i]; if ((s === 'rifle' || s === 'shotgun') && !inv[s]) return say(`Encontre ${GUNS[s].name} em caixotes ou fabrique na mochila`);
+  slot = i; const tint = { planks:0xa67a4a, torch:0xffc846, food:0xd85a4a, bandage:0xf0f0f0, cobble:0x80828a, dirt:0x7a543e };
+  if (GUNS[s]) guns.show(s); else if (s === 'tool') guns.show('tool'); else guns.show('item', tint[s] || 0x999999);
+  hotbar(); hud();
+}
+guns.onReload = () => hud();
+
+let msgT = 0, markT = 0;
+function say(t) { $('msg').textContent = t; msgT = 3; }
+function give(k, n) { inv[k] = (inv[k] || 0) + n; hotbar(); hud(); }
+function hud() {
+  $('hp').style.width = player.hp + '%'; $('fd').style.width = player.food + '%'; $('hpn').textContent = Math.ceil(player.hp); $('fdn').textContent = Math.ceil(player.food);
+  const g = GUNS[held()];
+  $('ammo').textContent = g ? (guns.reloading ? 'Recarregando…' : `${guns.mags[held()]} / ${inv[g.ammo]}`) : '';
+}
+
+// ---------- fabricação ----------
+const RECIPES = [
+  ['4 Tábuas', { log:1 }, () => give('planks', 4)],
+  ['3 Tábuas (madeira morta)', { deadwood:1 }, () => give('planks', 3)],
+  ['Comida (cogumelos assados)', { shroom:3 }, () => give('food', 1)],
+  ['4 Tochas', { coal:1, planks:1 }, () => give('torch', 4)],
+  ['24 Balas', { iron:1, coal:1 }, () => give('ammo', 24)],
+  ['6 Cartuchos', { iron:1, coal:1, planks:1 }, () => give('shells', 6)],
+  ['Curativo', { leaves:6 }, () => give('bandage', 1)],
+  ['Comida (ensopado de folhas)', { leaves:8, coal:1 }, () => give('food', 1)],
+  ['Fuzil', { iron:8, planks:6 }, () => give('rifle', 1), () => !inv.rifle],
+  ['Escopeta', { iron:6, planks:8 }, () => give('shotgun', 1), () => !inv.shotgun]
+];
+function inventory() {
+  $('items').textContent = Object.keys(ITEMS).filter(k => inv[k] > 0).map(k => `${ITEMS[k]}: ${inv[k]}`).join(' · ') || 'Mochila vazia';
+  const list = $('list'); list.innerHTML = '';
+  const add = (text, ok, fn) => { const b = document.createElement('button'); b.textContent = text; b.disabled = !ok; b.onclick = () => { fn(); hotbar(); inventory(); }; list.appendChild(b); };
+  for (const [name, cost, make, extra] of RECIPES) {
+    const ok = Object.entries(cost).every(([k, n]) => inv[k] >= n) && (!extra || extra());
+    add(`Fabricar ${name} (${Object.entries(cost).map(([k, n]) => n + ' ' + ITEMS[k]).join(', ')})`, ok, () => { for (const k in cost) inv[k] -= cost[k]; make(); Sfx.pick(); });
+  }
+  for (const k in BLOCK_OF) if (!['planks','torch'].includes(k) && inv[k] > 0) add(`Pôr ${ITEMS[k]} no espaço 6`, true, () => { extraBlock = k; say(`${ITEMS[k]} no espaço 6`); });
+}
+function shelter() {
+  if (inv.planks < 40) return say(`Abrigo pronto exige 40 tábuas (você tem ${inv.planks})`);
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  const cx = Math.floor(player.pos.x + fx * 5), cz = Math.floor(player.pos.z + fz * 5), y = Math.floor(player.pos.y);
+  if (cx < 4 || cz < 4 || cx > W - 5 || cz > W - 5 || y > H - 6) return say('Não há espaço aqui');
+  inv.planks -= 40;
+  const door = Math.abs(fx) > Math.abs(fz) ? [-Math.sign(fx)*2, 0] : [0, -Math.sign(fz)*2];
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 3; dy++) {
+    const wall = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+    let b = dy === -1 ? B.PLANKS : dy === 3 ? B.ROOF : wall ? B.PLANKS : 0;
+    if (wall && dx === door[0] && dz === door[1] && dy < 2) b = 0;
+    if (dy === -1 && world.solid(cx+dx, y+dy, cz+dz)) continue;
+    const i = world.idx(cx+dx, y+dy, cz+dz); world.data[i] = b; world.edits[i] = b;
+  }
+  world.set(cx - door[0]/2, y, cz - door[1]/2, B.TORCH);
+  for (const k of world.meshes.keys()) world.dirty.add(k);
+  Sfx.place(); say('Abrigo erguido. Feche a porta com blocos!'); hotbar();
+}
+
+// ---------- ações ----------
+const eye = () => new THREE.Vector3(player.pos.x, player.pos.y + 1.6, player.pos.z);
+const look = () => new THREE.Vector3(0,0,-1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
+function shoot() {
+  const g = GUNS[held()], o = eye(), spread = g.spread * (1 - guns.aim * .75);
+  let any = false, head = false, killed = 0;
+  for (let p = 0; p < g.pellets; p++) {
+    const d = look(); d.x += (Math.random()-.5) * spread * 2; d.y += (Math.random()-.5) * spread * 2; d.z += (Math.random()-.5) * spread * 2; d.normalize();
+    const wall = world.raycast(o, d, 110, true), ray = new THREE.Ray(o, d), v = new THREE.Vector3();
+    let best = wall ? wall.t : 110, target = null, isHead = false, point = null;
+    for (const z of zombies) {
+      if (z.dead) continue; const hb = z.hitbox();
+      for (const part of ['head','body']) if (ray.intersectBox(hb[part], v)) { const t = v.distanceTo(o); if (t < best) { best = t; target = z; isHead = part === 'head'; point = v.clone(); } }
+    }
+    if (target) {
+      any = true; head = head || isHead;
+      if (target.damage(g.dmg * (isHead ? 3 : 1))) { killed++; kills++; if (isHead) heads++; parts.burst(point, 0x6f9a68, 16, 4); loot(); }
+      parts.burst(point, isHead ? 0xffd23c : 0x9a2f3a, isHead ? 14 : 6, isHead ? 5 : 3);
+    } else if (wall) parts.burst(o.clone().addScaledVector(d, wall.t - .05), 0xb8b0a0, 3, 2, .06);
+  }
+  if (any) { Sfx.hit(head); markT = .45; $('marker').textContent = head ? 'NA CABEÇA!' : killed ? '✖ abatido' : '✕'; $('marker').style.color = head ? '#ffd23c' : '#fff'; }
+  player.pitch = Math.min(1.5, player.pitch + g.kick * .25); wildlife.scare(player.pos); hud();
+}
+function loot() { if (Math.random() < .4) { const n = 4 + (Math.random() * 8 | 0); give('ammo', n); say(`+${n} balas`); } if (Math.random() < .15) give('food', 1); }
+function openCrate() {
+  const n = [12 + (Math.random()*18|0), 1 + (Math.random()*2|0)];
+  give('ammo', n[0]); give('food', n[1]); let text = `+${n[0]} balas, +${n[1]} comida`;
+  const r = Math.random();
+  if (!inv.shotgun && r < .5) { give('shotgun', 1); give('shells', 12); text += ', ESCOPETA!'; }
+  else if (!inv.rifle && r < .85) { give('rifle', 1); text += ', FUZIL!'; }
+  else { give('bandage', 1); give('shells', 6); give('iron', 2); give('coal', 2); text += ', curativo, cartuchos, ferro e carvão'; }
+  say(text);
+}
+function place() {
+  const s = held();
+  if (s === 'food') { if (inv.food && player.food < 99) { inv.food--; player.food = Math.min(100, player.food + 35); Sfx.pick(); hotbar(); hud(); } return; }
+  if (s === 'bandage') { if (inv.bandage && player.hp < 100) { inv.bandage--; player.hp = Math.min(100, player.hp + 40); Sfx.pick(); hotbar(); hud(); } return; }
+  const id = BLOCK_OF[s]; if (!id) return; if (!inv[s]) return say(`Sem ${ITEMS[s]}`);
+  const h = world.raycast(eye(), look(), 6); if (!h) return;
+  const tuft = h.b === B.TUFT, x = h.x + (tuft ? 0 : h.face[0]), y = h.y + (tuft ? 0 : h.face[1]), z = h.z + (tuft ? 0 : h.face[2]), cur = world.get(x, y, z);
+  if (y >= H - 1 || (cur !== 0 && cur !== B.WATER && cur !== B.TUFT)) return;
+  const inBox = p => x + 1 > p.x - .3 && x < p.x + .3 && z + 1 > p.z - .3 && z < p.z + .3 && y + 1 > p.y && y < p.y + 1.8;
+  if (id !== B.TORCH && (inBox(player.pos) || zombies.some(q => !q.dead && inBox(q.pos)))) return;
+  if (world.set(x, y, z, id)) { inv[s]--; Sfx.place(); guns.swing = 1; hotbar(); }
+}
+let digT = 0, digKey = '';
+function mine(dt) {
+  const h = world.raycast(eye(), look(), 5.5);
+  if (!h || DEF[h.b].hard > 100) { digT = 0; return; }
+  const k = h.x + ',' + h.y + ',' + h.z; if (k !== digKey) { digKey = k; digT = 0; }
+  const before = Math.floor(digT * 4); digT += dt;
+  if (guns.swing <= 0) guns.swing = 1;
+  if (Math.floor(digT * 4) > before) { Sfx.dig(); parts.burst(new THREE.Vector3(h.x+.5+h.face[0]*.55, h.y+.5+h.face[1]*.55, h.z+.5+h.face[2]*.55), 0xa89878, 3, 2); }
+  if (digT >= DEF[h.b].hard * .8) {
+    digT = 0; world.set(h.x, h.y, h.z, 0);
+    if (h.b === B.CRATE) openCrate();
+    else if (h.b === B.LEAVES) { give('leaves', 1); if (Math.random() < .12) { give('food', 1); say('Você achou uma fruta'); } }
+    else if (DROP[h.b]) { give(DROP[h.b], 1); Sfx.pick(); }
+  }
+}
+
+// ---------- vida ----------
+let hurtT = 0, state = 'boot';
+function hurt(n) { if (state !== 'play') return; player.hp = Math.max(0, player.hp - n); hurtT = 1; Sfx.hurt(); hud(); if (player.hp <= 0) die(); }
+function die() { setState('dead'); $('score').textContent = `Dias: ${days} · Zumbis abatidos: ${kills} · Tiros na cabeça: ${heads}`; }
+function respawn() { player.pos.copy(spawnPoint()); player.vel.set(0,0,0); player.hp = 100; player.food = 70; inv.ammo = Math.max(inv.ammo, 30); zombies.splice(0).forEach(z => z.remove()); hud(); hotbar(); setState('play'); }
+function save() { try { localStorage.setItem(SAVE, JSON.stringify({ seed, edits:world.edits, inv, time, days, kills, pos:player.pos.toArray(), hp:Math.max(1, player.hp), food:player.food, mags:guns.mags })); } catch (e) {} }
+
+// ---------- controles ----------
+const keys = {}, touch = { x:0, y:0, run:false, jump:false, down:false };
+let firing = false, aiming = false, clicked = false, light = false;
+function setState(s) {
+  const was = state; state = s;
+  const main = s === 'menu' || s === 'quit';
+  $('menu').hidden = s !== 'menu'; $('pause').hidden = s !== 'pause'; $('opts').hidden = s !== 'opts'; $('quit').hidden = s !== 'quit';
+  $('inv').hidden = s !== 'inv'; $('dead').hidden = s !== 'dead';
+  firing = false; aiming = false; $('taim').classList.remove('on'); for (const k in keys) delete keys[k];
+  if (s !== 'play' && document.pointerLockElement) document.exitPointerLock();
+  if (s === 'inv') inventory();
+  if (main && !menuScene.walkers.length) menuScene.start();
+  if (s === 'play') menuScene.stop();
+  document.body.classList.toggle('inmenu', main || (s === 'opts' && optsFrom === 'menu'));
+  const showGame = !document.body.classList.contains('inmenu');
+  guns.holder.visible = showGame; zombies.forEach(z => z.g.visible = showGame); wildlife.show(showGame);
+}
+let optsFrom = 'menu';
+function lock() { if (!mobile && renderer.domElement.requestPointerLock) { try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
+function play() { Sfx.init(); Sfx.volume(opts.volume / 100); played = true; setState('play'); lock(); }
+$('play').onclick = play;
+let armNew = false;
+$('new').onclick = () => { if ((saved || played) && !armNew) { armNew = true; $('new').textContent = 'APAGAR PROGRESSO? CLIQUE DE NOVO'; return; } try { localStorage.removeItem(SAVE); localStorage.removeItem('vigilia-v1'); sessionStorage.setItem('vigilia-novo', '1'); } catch (e) {} state = 'reset'; location.reload(); };
+let played = false;
+$('options').onclick = () => { optsFrom = 'menu'; setState('opts'); };
+$('options2').onclick = () => { optsFrom = 'pause'; setState('opts'); };
+$('back').onclick = () => setState(optsFrom);
+$('exit').onclick = () => { if (played) save(); setState('quit'); window.close(); };
+$('return').onclick = () => setState('menu');
+$('resume').onclick = play;
+$('tomenu').onclick = () => { save(); setState('menu'); };
+$('binv').onclick = () => { if (state === 'play') setState('inv'); else if (state === 'inv') play(); };
+const pause = () => { save(); setState('pause'); };
+$('bpause').onclick = () => { if (state === 'play') pause(); };
+$('close').onclick = play; $('respawn').onclick = () => { respawn(); lock(); };
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && state === 'play' && !mobile) pause(); });
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+  if (e.code === 'Escape' && state === 'play' && !document.pointerLockElement) { pause(); return; }
+  if (e.code === 'KeyE' && !e.repeat) { if (state === 'play') setState('inv'); else if (state === 'inv') play(); return; }
+  if (state !== 'play') return; keys[e.code] = true;
+  if (e.code === 'KeyR') { guns.startReload(inv); hud(); }
+  if (e.code === 'KeyF' && !e.repeat) light = !light;
+  if (e.code === 'KeyQ' && !e.repeat) shelter();
+  if (e.code === 'KeyM' && !e.repeat) say(Sfx.toggle() ? 'Som desligado' : 'Som ligado');
+  const n = e.code.match(/^Digit([1-9])$/); if (n) select(n[1] - 1);
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) delete keys[k]; firing = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => { if (state === 'play') { let i = slot; const d = Math.sign(e.deltaY); for (let k = 0; k < 9; k++) { i = (i + d + 9) % 9; const s = slots()[i]; if (!((s === 'rifle' || s === 'shotgun') && !inv[s])) break; } select(i); } }, { passive:true });
+function turn(dx, dy, s) { s *= (1 - guns.aim * .5) * opts.sens / 100; player.yaw -= dx * s; player.pitch = Math.max(-1.55, Math.min(1.55, player.pitch - dy * s)); }
+const cv = renderer.domElement; let lookId = null, lx = 0, ly = 0;
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play') return;
+  if (e.pointerType === 'mouse') {
+    if (!document.pointerLockElement) { lock(); lookId = e.pointerId; lx = e.clientX; ly = e.clientY; }
+    if (e.button === 0) { firing = true; clicked = true; }
+    if (e.button === 2) { if (GUNS[held()]) aiming = true; else place(); }
+  } else { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); }
+});
+addEventListener('mouseup', e => { if (e.button === 0) firing = false; if (e.button === 2) aiming = false; });
+addEventListener('mousemove', e => { if (state === 'play' && document.pointerLockElement) turn(e.movementX, e.movementY, .0023); });
+addEventListener('pointermove', e => { if (state !== 'play' || e.pointerId !== lookId || document.pointerLockElement) return; turn(e.clientX - lx, e.clientY - ly, .006); lx = e.clientX; ly = e.clientY; });
+addEventListener('pointerup', e => { if (e.pointerId === lookId) lookId = null; });
+addEventListener('pointercancel', e => { if (e.pointerId === lookId) lookId = null; });
+const stick = $('stick'); let stickId = null;
+function stickMove(e) { const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - 55) / 42, y = (e.clientY - r.top - 55) / 42; const l = Math.max(1, Math.hypot(x, y)); touch.x = x / l; touch.y = y / l; $('knob').style.transform = `translate(${touch.x*36}px,${touch.y*36}px)`; }
+stick.addEventListener('pointerdown', e => { stickId = e.pointerId; stick.setPointerCapture(stickId); stickMove(e); });
+stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
+const stickEnd = () => { stickId = null; touch.x = touch.y = 0; $('knob').style.transform = ''; };
+stick.addEventListener('pointerup', stickEnd); stick.addEventListener('pointercancel', stickEnd);
+function btn(id, down, up) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (state === 'play') down(b, e); }); if (up) { b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); } }
+// o botão de atirar também gira a câmera enquanto arrastado
+btn('tfire', (b, e) => { firing = true; clicked = true; lookId = e.pointerId; lx = e.clientX; ly = e.clientY; }, () => firing = false);
+btn('taim', b => { aiming = !aiming; b.classList.toggle('on', aiming); });
+btn('treload', () => { guns.startReload(inv); hud(); });
+btn('tjump', () => touch.jump = true, () => touch.jump = false);
+btn('tdown', () => shelter());
+$('tdown').textContent = 'Abrigo';
+btn('tuse', () => place());
+btn('trun', b => { touch.run = !touch.run; b.classList.toggle('on', touch.run); });
+btn('tlight', b => { light = !light; b.classList.toggle('on', light); });
+addEventListener('pagehide', () => { if (state !== 'reset' && played) save(); });
+
+// ---------- atualização ----------
+let stepT = 0, spawnT = 3, saveT = 0, hudT = 0;
+function updatePlayer(dt) {
+  let mx = touch.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), mz = touch.y + (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+  const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+  const moving = len > .15, p = player.pos;
+  const water = world.get(Math.floor(p.x), Math.floor(p.y + .5), Math.floor(p.z)) === B.WATER;
+  const run = moving && (keys.ShiftLeft || keys.ShiftRight || touch.run) && player.stam > 1 && player.food > 10 && !aiming;
+  player.stam = Math.max(0, Math.min(100, player.stam + dt * (run ? -14 : 11)));
+  const top = (run ? 6.8 : 4.3) * (water ? .55 : 1) * (1 - guns.aim * .45);
+  const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+  const tx = (mx * c + mz * s) * top, tz = (-mx * s + mz * c) * top;
+  // aceleração e atrito: rápido no chão, pouco controle no ar, pesado na água
+  const rate = water ? 5 : player.ground ? (moving ? 12 : 10) : (moving ? 3.5 : .8);
+  const k = 1 - Math.exp(-rate * dt);
+  player.vel.x += (tx - player.vel.x) * k; player.vel.z += (tz - player.vel.z) * k;
+  const jump = keys.Space || touch.jump;
+  // "coyote time" e memória do botão deixam o salto responsivo
+  player.coyote = player.ground ? .12 : Math.max(0, (player.coyote || 0) - dt);
+  player.buffer = jump && !player.jumpHeld ? .14 : Math.max(0, (player.buffer || 0) - dt);
+  if (water) player.vel.y += ((jump ? 3.2 : -1.8) - player.vel.y) * Math.min(1, dt * 5);
+  else {
+    if ((player.buffer > 0 || jump) && player.coyote > 0 && player.vel.y <= .1) { player.vel.y = 8.2; player.coyote = 0; player.buffer = 0; player.rising = true; }
+    if (player.rising && !jump && player.vel.y > 3 && !mobile) { player.vel.y *= .55; player.rising = false; }
+    player.vel.y = Math.max(-32, player.vel.y - (player.vel.y > 0 ? 23 : 29) * dt);
+  }
+  player.jumpHeld = jump;
+  const fall = player.vel.y;
+  const blocked = moveBody(world, player, dt, .3, 1.75);
+  if (water && blocked && jump) player.vel.y = 6.5;
+  if (player.ground) { player.rising = false; if (fall < -7) player.dip = Math.min(.3, -fall * .013); }
+  player.speed = Math.hypot(player.vel.x, player.vel.z);
+  if (player.ground && fall < -15 && !water) hurt(Math.round((-fall - 15) * 5));
+  stepT -= dt * player.speed / 4.3; if (player.speed > 1 && player.ground && stepT <= 0) { Sfx.step(); stepT = .4; }
+  player.food = Math.max(0, player.food - dt * (run ? .45 : .16));
+  if (player.food <= 0) { player.hp = Math.max(0, player.hp - dt * 1.5); if (player.hp <= 0) die(); }
+  else if (player.food > 55 && player.hp < 100) player.hp = Math.min(100, player.hp + dt * .8);
+  return moving;
+}
+function spawnZombie(near) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * 6.283, r = near || 24 + Math.random() * 40;
+    const x = Math.floor(player.pos.x + Math.cos(a) * r), z = Math.floor(player.pos.z + Math.sin(a) * r);
+    if (x < 2 || z < 2 || x > W - 3 || z > W - 3) continue;
+    let y = world.surface(x, z) + 1;
+    // dentro de cavernas, nasce no mesmo nível do jogador
+    if (world.surface(Math.floor(player.pos.x), Math.floor(player.pos.z)) > player.pos.y + 3) { for (y = Math.floor(player.pos.y) + 3; y > 2 && !(world.solid(x, y-1, z) && !world.solid(x, y, z) && !world.solid(x, y+1, z)); y--); if (y <= 2) continue; }
+    if (world.get(x, y, z) || world.get(x, y+1, z) || world.blk[world.idx(x, Math.min(H-1, y), z)] > 6) continue;
+    const zb = new Zombie(scene, x + .5, y, z + .5, game.night && Math.random() < Math.min(.35, .08 * days)); if (!near) zb.rise = 1; zombies.push(zb); zb.g.position.copy(zb.pos); zb.g.position.y -= zb.rise * 1.4; return zb;
+  }
+  return null;
+}
+const fogDay = new THREE.Color(0x5b5d6e), fogNight = new THREE.Color(0x0c1020), fogDusk = new THREE.Color(0x6e3530), DAY = 420;
+let clockT = 0;
+function updateSky(dt, menu) {
+  const t = menu ? .93 : time, a = (t - .25) * Math.PI * 2, h = Math.sin(a);
+  const day = menu ? .4 : Math.max(0, Math.min(1, h * 2.5 + .5)); game.day = day;
+  const col = scene.background.copy(fogNight).lerp(fogDay, day).lerp(fogDusk, menu ? 0 : Math.max(0, 1 - Math.abs(h) * 4) * .7);
+  const U = world.uniforms;
+  clockT += dt; U.time.value = clockT; U.day.value = day; U.fogColor.value.copy(col); U.torchOn.value = light && !menu ? 1 : 0;
+  const far = view * 16 + (view >= 6 ? 60 : 24);
+  U.fogNear.value = menu ? 20 : far * .3; U.fogFar.value = menu ? 75 : far;
+  sky.uniforms.fogColor.value.copy(col);
+  // o astro visível é o sol pálido de dia e a lua à noite
+  const m = sky.uniforms.moonDir.value;
+  if (menu) m.set(-.28, .3, -1); else if (h > 0) m.set(Math.cos(a), h, .35); else m.set(-Math.cos(a), -h, -.35);
+  m.normalize();
+  sky.update(dt, clockT, camera.position, day, (x, z) => world.inside(x | 0, 0, z | 0) ? world.hm[(z | 0) * W + (x | 0)] : SEA, opts.quality === 'baixa' ? 8 : 28);
+}
+function step(dt, now) {
+  time += dt / DAY; if (time >= 1) { time -= 1; days++; }
+  const night = time > .8 || time < .22;
+  if (night !== game.night) { game.night = night; say(night ? 'Anoiteceu. Eles ficam mais rápidos.' : 'Amanheceu.'); }
+  const moving = updatePlayer(dt);
+  if (state !== 'play') return;
+  const s = held();
+  if (GUNS[s]) { if (firing && (clicked || GUNS[s].auto) && guns.tryFire(inv)) shoot(); }
+  else if (firing) { if (s === 'tool') mine(dt); else if (clicked) place(); } else digT = 0;
+  clicked = false;
+  guns.update(dt, aiming, moving, now / 1000, inv);
+  spawnT -= dt;
+  const max = game.night ? Math.min(mobile ? 14 : 24, 9 + days * 2) : 6;
+  if (spawnT <= 0) { spawnT = game.night ? 2.2 : 6; if (zombies.length < max) spawnZombie(); }
+  for (let i = zombies.length - 1; i >= 0; i--) if (!zombies[i].update(dt, game)) { zombies[i].remove(); zombies.splice(i, 1); }
+  wildlife.update(dt, game);
+  const cave = world.surface(Math.floor(player.pos.x), Math.floor(player.pos.z)) > player.pos.y + 3;
+  Sfx.ambient(dt, game.night, cave);
+  saveT += dt; if (saveT > 15) { saveT = 0; save(); }
+}
+let last = performance.now();
+let fps = 60, autoT = 0;
+function frame(now) {
+  const raw = Math.max(.001, (now - last) / 1000), dt = Math.min(.05, raw); last = now; fps += (1 / raw - fps) * .03;
+  const inMenu = document.body.classList.contains('inmenu');
+  if (state === 'play') step(dt, now);
+  parts.update(dt);
+  if (inMenu) {
+    menuScene.update(dt, camera);
+    if (Math.abs(camera.fov - 70) > .1) { camera.fov = 70; camera.updateProjectionMatrix(); }
+    world.update(MENU_SPOT.x, MENU_SPOT.z, Math.min(view, 6), budget);
+  } else {
+    player.dip = (player.dip || 0) * Math.pow(.002, dt);
+    const amp = player.ground ? Math.min(1, (player.speed || 0) / 5) * (1 - guns.aim) : 0;
+    player.bob = (player.bob || 0) + dt * (player.speed || 0) * 1.8;
+    camera.position.copy(eye()); camera.position.y += Math.sin(player.bob * 2) * .035 * amp - player.dip;
+    camera.rotation.set(player.pitch, player.yaw, Math.sin(player.bob) * .004 * amp);
+    const g = GUNS[held()], run = (player.speed || 0) > 5.5 ? 5 : 0;
+    const fov = guns.aim > .05 && g ? opts.fov + (g.zoom - 75) * guns.aim : opts.fov + run;
+    if (Math.abs(camera.fov - fov) > .1) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 12); camera.updateProjectionMatrix(); }
+    // com pouco desempenho, gera chunks em fatias menores
+    world.update(player.pos.x, player.pos.z, view, fps < 35 ? 4 : budget);
+  }
+  camera.updateMatrixWorld();
+  updateSky(dt, inMenu);
+  msgT -= dt; if (msgT <= 0) $('msg').textContent = ''; markT -= dt; if (markT <= 0) $('marker').textContent = '';
+  hurtT = Math.max(0, hurtT - dt * 1.6); $('hurt').style.opacity = hurtT;
+  $('cross').style.opacity = guns.aim > .6 ? .35 : 1;
+  hudT -= dt; if (hudT <= 0) { hudT = .15; hud(); $('stm').style.width = player.stam + '%';
+    const m = Math.floor(time * 1440); $('clock').textContent = `Dia ${days} · ${String(m/60|0).padStart(2,'0')}:${String(m%60).padStart(2,'0')} · ${game.night ? 'Noite' : 'Dia'} · ☠ ${kills}`; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+Settings.bind(); applySettings();
+select(0); hud();
+// dois zumbis iniciais, longe o bastante para dar tempo de reagir
+spawnZombie(20); spawnZombie(26);
+let fresh = false; try { fresh = !!sessionStorage.getItem('vigilia-novo'); sessionStorage.removeItem('vigilia-novo'); } catch (e) {}
+// prepara os chunks iniciais antes de mostrar o menu, para nada surgir de repente
+world.update(MENU_SPOT.x, MENU_SPOT.z, 3, 1e9);
+world.update(player.pos.x, player.pos.z, 2, 1e9);
+$('loading').hidden = true;
+setState('menu');
+if (fresh) $('msg').textContent = '';
+requestAnimationFrame(frame);
+window.__game = { wildlife, world, player, camera, renderer, menuScene, getFps:() => fps, zombies, inv:() => inv, guns, game, step, select, shoot, place, mine, shelter, spawnZombie, setState, setTime:t => time = t, getTime:() => time, look, eye, state:() => state, setFire:v => { firing = v; clicked = v; } };
+
+</script>
