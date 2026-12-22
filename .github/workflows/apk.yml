@@ -1,0 +1,46 @@
+name: Gerar APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Montar o projeto
+        run: |
+          mkdir www
+          curl -fsSL -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
+          cat > mk.py <<'FIM'
+          back = """<script>
+          (() => { const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (!app) return;
+          const go = {play:'bpause', pause:'resume', inv:'close', opts:'back', quit:'return'};
+          app.addListener('backButton', () => { const s = window.__game.state(); if (go[s]) document.getElementById(go[s]).click(); else if (s === 'menu') app.exitApp(); }); })();
+          </script>"""
+          h = open('index.html', encoding='utf-8').read()
+          tag = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
+          assert tag in h, 'index.html incompleto: cole o jogo de novo'
+          assert 'window.__game' in h, 'index.html cortado: cole o jogo de novo'
+          h = h.replace(tag, '<script>' + open('three.min.js', encoding='utf-8').read() + '</script>')
+          open('www/index.html', 'w', encoding='utf-8').write(h + back)
+          FIM
+          python3 mk.py
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/android@7 @capacitor/app@7
+          npm i -D @capacitor/cli@7
+          npx cap init "Ultima Vigilia" com.exemplo.vigilia --web-dir www
+          npx cap add android
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+      - name: Compilar
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultima-vigilia-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
